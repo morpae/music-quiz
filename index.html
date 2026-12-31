@@ -1098,15 +1098,15 @@
     <!-- COLUMN 3: YouTube Music Search + Start CTA -->
     <div class="tv-col">
       <div class="card" style="flex:1;display:flex;flex-direction:column;">
-        <div class="section-title"><span>🔎 Playlist o Artista en YT Music</span></div>
+        <div class="section-title"><span>🔎 Buscar Playlist, Álbum o Artista</span></div>
         <div class="artist-input-row">
           <input id="ytm-search-input" class="text-input" type="text"
-                 placeholder="Ej: Navidad, Linkin Park..."
+                 placeholder="Ej: Navidad, Linkin Park, Pop Español..."
                  onkeydown="if(event.key==='Enter') runYtmSearch()" />
           <button class="small-btn" onclick="runYtmSearch()">Buscar</button>
         </div>
         <div id="quick-searches" class="chips-wrap"></div>
-        <div id="ytm-search-status" class="artist-status">Busca cualquier playlist o artista en YouTube Music</div>
+        <div id="ytm-search-status" class="artist-status">Busca cualquier tema, recopilatorio, género o artista</div>
 
         <div id="selected-source-box" class="selected-source-box">
           <div style="min-width:0;">
@@ -2923,70 +2923,136 @@ function openCurrentInYtm() {
     },
     searchYtmCatalog: async (query, cbId) => {
       const out = [];
+      const qLow = query.trim().toLowerCase();
       try {
-        // 1. Theme / Playlist collection option
-        out.push({
-          type: "playlist",
-          title: "Playlist: " + query,
-          subtitle: "Canciones populares sobre \"" + query + "\"",
-          browseId: "QUERY:" + query,
-          thumb: ""
+        // 1. Built-in curated genre playlists matching query
+        (window.MUSIC_GENRES || []).forEach(g => {
+          if (g.id === "mix") return;
+          if (g.name.toLowerCase().includes(qLow) || g.desc.toLowerCase().includes(qLow) || qLow.includes(g.id)) {
+            out.push({
+              type: "playlist",
+              title: g.emoji + " " + g.name,
+              subtitle: g.desc + " (Catálogo curado)",
+              browseId: "GENRE:" + g.id,
+              thumb: ""
+            });
+          }
         });
-        // 2. Matching Artists from iTunes
-        const res = await fetch("https://itunes.apple.com/search?term=" + encodeURIComponent(query) + "&entity=musicArtist&limit=5&country=ES");
-        if (res.ok) {
-          const data = await res.json();
+
+        // 2. Fetch Artists & Real Compilation Albums/Playlists in parallel!
+        const [artRes, albRes] = await Promise.all([
+          fetch("https://itunes.apple.com/search?term=" + encodeURIComponent(query) + "&entity=musicArtist&limit=5&country=ES"),
+          fetch("https://itunes.apple.com/search?term=" + encodeURIComponent(query) + "&entity=album&limit=12&country=ES")
+        ]);
+
+        if (artRes.ok) {
+          const data = await artRes.json();
           const seen = new Set();
           for (const a of (data.results || [])) {
             const name = (a.artistName || "").trim();
-            if (!name || seen.has(name.toLowerCase())) continue;
+            if (!name || !a.artistId || seen.has(name.toLowerCase())) continue;
             seen.add(name.toLowerCase());
             out.push({
               type: "artist",
               title: name,
               subtitle: a.primaryGenreName ? ("Artista • " + a.primaryGenreName) : "Artista",
-              browseId: "ARTIST:" + name,
+              browseId: "ARTISTID:" + a.artistId + ":" + name,
               thumb: ""
             });
           }
         }
+
+        if (albRes.ok) {
+          const data = await albRes.json();
+          const seenAlb = new Set();
+          // Prioritize compilations / playlists with many tracks (>= 8 tracks)
+          const albums = (data.results || [])
+            .filter(a => a.collectionId && a.collectionName && (a.trackCount || 0) >= 6)
+            .sort((a, b) => (b.trackCount || 0) - (a.trackCount || 0));
+          for (const alb of albums) {
+            const k = alb.collectionName.toLowerCase();
+            if (seenAlb.has(k)) continue;
+            seenAlb.add(k);
+            out.push({
+              type: "playlist",
+              title: alb.collectionName,
+              subtitle: (alb.artistName || "Varios Artistas") + " • " + alb.trackCount + " canciones",
+              browseId: "ALBUM:" + alb.collectionId,
+              thumb: alb.artworkUrl100 || ""
+            });
+            if (out.length >= 14) break;
+          }
+        }
+
+        // 3. General thematic mix fallback
+        out.push({
+          type: "playlist",
+          title: "Mix temático: " + query,
+          subtitle: "Búsqueda abierta de canciones sobre \"" + query + "\"",
+          browseId: "QUERY:" + query,
+          thumb: ""
+        });
       } catch (e) {}
       window.onYtmCatalogSearch && window.onYtmCatalogSearch(cbId, JSON.stringify(out));
     },
     loadYtmPlaylistTracks: async (browseId, cbId) => {
-      const q = browseId.startsWith("QUERY:") ? browseId.slice(6) : browseId;
-      const tracks = [];
+      let tracks = [];
       try {
-        const res = await fetch("https://itunes.apple.com/search?term=" + encodeURIComponent(q) + "&entity=song&limit=75&country=ES");
-        if (res.ok) {
-          const data = await res.json();
-          const seen = new Set();
-          for (const it of (data.results || [])) {
-            if (!it.previewUrl || !it.trackName || !it.artistName) continue;
-            const clean = it.trackName.replace(/\s*\((Remaster[^)]*|Live[^)]*|Acoustic[^)]*|Radio Edit|Single Version)\)/i, "").trim() || it.trackName;
-            const k = (it.artistName + "::" + clean).toLowerCase();
-            if (seen.has(k)) continue;
-            seen.add(k);
-            const year = (it.releaseDate && it.releaseDate.length >= 4) ? parseInt(it.releaseDate.slice(0, 4), 10) : 2015;
-            previewCache.set((it.artistName + " " + clean).toLowerCase(), it.previewUrl);
-            tracks.push({ title: clean, artist: it.artistName, year: isNaN(year) ? 2015 : year, isGroup: false, genre: "web" });
+        if (browseId.startsWith("GENRE:")) {
+          const gid = browseId.slice(6);
+          tracks = window.SONG_CATALOG.filter(s => s.genre === gid);
+        } else if (browseId.startsWith("ALBUM:")) {
+          const cid = browseId.slice(6);
+          const res = await fetch("https://itunes.apple.com/lookup?id=" + encodeURIComponent(cid) + "&entity=song&limit=100&country=ES");
+          if (res.ok) {
+            const data = await res.json();
+            const seen = new Set();
+            for (const it of (data.results || [])) {
+              if (it.wrapperType !== "track" || !it.previewUrl || !it.trackName || !it.artistName) continue;
+              const clean = it.trackName.replace(/\s*\((Remaster[^)]*|Live[^)]*|Acoustic[^)]*|Radio Edit|Single Version)\)/i, "").trim() || it.trackName;
+              const k = (it.artistName + "::" + clean).toLowerCase();
+              if (seen.has(k)) continue;
+              seen.add(k);
+              const year = (it.releaseDate && it.releaseDate.length >= 4) ? parseInt(it.releaseDate.slice(0, 4), 10) : 2015;
+              previewCache.set((it.artistName + " " + clean).toLowerCase(), it.previewUrl);
+              tracks.push({ title: clean, artist: it.artistName, year: isNaN(year) ? 2015 : year, isGroup: false, genre: "web" });
+            }
+          }
+        } else {
+          const q = browseId.startsWith("QUERY:") ? browseId.slice(6) : browseId;
+          const res = await fetch("https://itunes.apple.com/search?term=" + encodeURIComponent(q) + "&entity=song&limit=80&country=ES");
+          if (res.ok) {
+            const data = await res.json();
+            const seen = new Set();
+            for (const it of (data.results || [])) {
+              if (!it.previewUrl || !it.trackName || !it.artistName) continue;
+              const clean = it.trackName.replace(/\s*\((Remaster[^)]*|Live[^)]*|Acoustic[^)]*|Radio Edit|Single Version)\)/i, "").trim() || it.trackName;
+              const k = (it.artistName + "::" + clean).toLowerCase();
+              if (seen.has(k)) continue;
+              seen.add(k);
+              const year = (it.releaseDate && it.releaseDate.length >= 4) ? parseInt(it.releaseDate.slice(0, 4), 10) : 2015;
+              previewCache.set((it.artistName + " " + clean).toLowerCase(), it.previewUrl);
+              tracks.push({ title: clean, artist: it.artistName, year: isNaN(year) ? 2015 : year, isGroup: false, genre: "web" });
+            }
           }
         }
       } catch (e) {}
-      window.onYtmTracksLoaded && window.onYtmTracksLoaded(cbId, JSON.stringify(shuffle(tracks).slice(0, 45)));
+      window.onYtmTracksLoaded && window.onYtmTracksLoaded(cbId, JSON.stringify(shuffle(tracks).slice(0, 50)));
     },
     searchArtistSongs: async (artistName, cbId) => {
       const tracks = [];
       try {
-        const res = await fetch("https://itunes.apple.com/search?term=" + encodeURIComponent(artistName) + "&entity=song&limit=80&country=ES");
+        let url = "https://itunes.apple.com/search?term=" + encodeURIComponent(artistName) + "&entity=song&limit=80&country=ES";
+        if (pendingSelectedItem && pendingSelectedItem.browseId && pendingSelectedItem.browseId.startsWith("ARTISTID:")) {
+          const aid = pendingSelectedItem.browseId.split(":")[1];
+          if (aid) url = "https://itunes.apple.com/lookup?id=" + encodeURIComponent(aid) + "&entity=song&limit=80&country=ES";
+        }
+        const res = await fetch(url);
         if (res.ok) {
           const data = await res.json();
           const seen = new Set();
-          const needle = artistName.trim().toLowerCase();
           for (const it of (data.results || [])) {
-            if (!it.previewUrl || !it.trackName || !it.artistName) continue;
-            const aLow = it.artistName.toLowerCase();
-            if (!aLow.includes(needle) && !needle.includes(aLow)) continue;
+            if (it.wrapperType !== "track" || !it.previewUrl || !it.trackName || !it.artistName) continue;
             const clean = it.trackName.replace(/\s*\((Remaster[^)]*|Live[^)]*|Acoustic[^)]*|Radio Edit|Single Version)\)/i, "").trim() || it.trackName;
             if (seen.has(clean.toLowerCase())) continue;
             seen.add(clean.toLowerCase());
