@@ -2172,13 +2172,16 @@ function buildOptionsForSong(song) {
   }
   const artistList = shuffle(Array.from(artistSet));
 
-  // Year distractors (realistic nearby years, capped at 2026)
-  const yearSet = new Set([song.year]);
-  const offsets = shuffle([-6, -4, -3, -2, -1, 1, 2, 3, 4, 5, 7]);
-  for (const off of offsets) {
-    if (yearSet.size >= 4) break;
-    const cand = song.year + off;
-    if (cand >= 1960 && cand <= 2026) yearSet.add(cand);
+  // Year distractors (only if song has a verified release year!)
+  const hasValidYear = typeof song.year === "number" && song.year >= 1950 && song.year <= 2026;
+  const yearSet = hasValidYear ? new Set([song.year]) : new Set();
+  if (hasValidYear) {
+    const offsets = shuffle([-6, -4, -3, -2, -1, 1, 2, 3, 4, 5, 7]);
+    for (const off of offsets) {
+      if (yearSet.size >= 4) break;
+      const cand = song.year + off;
+      if (cand >= 1950 && cand <= 2026) yearSet.add(cand);
+    }
   }
 
   return {
@@ -2201,7 +2204,7 @@ function renderQuizQuestions() {
   ];
 
   defs.forEach(def => {
-    if (!state.categories[def.key]) return;
+    if (!state.categories[def.key] || !def.opts || !def.opts.length) return;
     const block = document.createElement("div");
     block.className = "q-block";
     block.innerHTML = `
@@ -2330,17 +2333,18 @@ function submitAnswers(autoTriggered) {
   const song = state.currentSong;
   const correctType = songIsGroup(song) ? "Grupo / Colaboración" : "Solista";
 
+  const hasValidYear = typeof song.year === "number" && song.year >= 1950 && song.year <= 2026;
   const checks = [
     { key: "title", label: "🎵 Título", correct: song.title },
     { key: "artist", label: "🎤 Artista", correct: song.artist },
-    { key: "year", label: "📅 Año", correct: String(song.year) },
+    { key: "year", label: "📅 Año", correct: hasValidYear ? String(song.year) : null },
     { key: "type", label: "👥 Grupo / Collab", correct: correctType }
   ];
 
   let gained = 0;
   let breakdownHtml = "";
   checks.forEach(c => {
-    if (!state.categories[c.key]) return;
+    if (!state.categories[c.key] || !c.correct) return;
     const picked = state.selectedAnswers[c.key] || "Sin responder";
     const isOk = picked === c.correct;
     if (isOk) gained += 1;
@@ -2371,7 +2375,13 @@ function submitAnswers(autoTriggered) {
 
   document.getElementById("res-song-title").textContent = song.title;
   document.getElementById("res-song-artist").textContent = song.artist;
-  document.getElementById("res-song-year").textContent = "📅 " + song.year;
+  const yearTag = document.getElementById("res-song-year");
+  if (hasValidYear) {
+    yearTag.style.display = "inline-block";
+    yearTag.textContent = "📅 " + song.year;
+  } else {
+    yearTag.style.display = "none";
+  }
   document.getElementById("res-song-type").textContent = songIsGroup(song) ? "👥 Grupo / Colaboración" : "🎤 Solista";
   document.getElementById("res-points-earned").textContent =
     gained === 1 ? "+1 punto" : `+${gained} puntos`;
@@ -2526,7 +2536,8 @@ function loadNextBlitzQuestion() {
 
   prefetchUpcomingBlitzSongs(3);
 
-  const activeCats = Object.keys(state.categories).filter(k => state.categories[k]);
+  const hasValidYear = typeof song.year === "number" && song.year >= 1950 && song.year <= 2026;
+  const activeCats = Object.keys(state.categories).filter(k => state.categories[k] && (k !== "year" || hasValidYear));
   const chosenCat = activeCats[Math.floor(Math.random() * activeCats.length)] || "title";
   state.blitzCurrentCat = chosenCat;
   state.currentOptions = buildOptionsForSong(song);
