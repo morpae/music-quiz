@@ -1004,10 +1004,11 @@
       </div>
     </div>
     <div class="header-actions">
-      <div class="ytm-pill connected" style="cursor:default;">
+      <button id="yt-api-btn" class="ytm-pill" onclick="openApiKeyModal()">
         <span class="dot"></span>
-        <span>Web • Audio Instantáneo</span>
-      </div>
+        <span id="yt-api-text">🔑 Configurar YouTube API</span>
+      </button>
+      <button class="tv-pill" onclick="window.open('https://music.youtube.com','_blank')">🎵 YT Music</button>
     </div>
   </div>
 
@@ -1098,15 +1099,15 @@
     <!-- COLUMN 3: YouTube Music Search + Start CTA -->
     <div class="tv-col">
       <div class="card" style="flex:1;display:flex;flex-direction:column;">
-        <div class="section-title"><span>🔎 Buscar Playlist, Álbum o Artista</span></div>
+        <div class="section-title"><span>🔎 Buscar Playlist, URL o Artista en YouTube</span></div>
         <div class="artist-input-row">
           <input id="ytm-search-input" class="text-input" type="text"
-                 placeholder="Ej: Navidad, Linkin Park, Pop Español..."
+                 placeholder="Ej: Navidad, Linkin Park o pega link de playlist..."
                  onkeydown="if(event.key==='Enter') runYtmSearch()" />
           <button class="small-btn" onclick="runYtmSearch()">Buscar</button>
         </div>
         <div id="quick-searches" class="chips-wrap"></div>
-        <div id="ytm-search-status" class="artist-status">Busca cualquier tema, recopilatorio, género o artista</div>
+        <div id="ytm-search-status" class="artist-status">Busca playlists/artistas de YouTube o pega una URL de playlist</div>
 
         <div id="selected-source-box" class="selected-source-box">
           <div style="min-width:0;">
@@ -1128,6 +1129,35 @@
       <button id="start-game-btn" class="primary-btn" onclick="startGame()">▶ ¡EMPEZAR PARTIDA!</button>
     </div>
   </div>
+</div>
+
+<!-- YOUTUBE API KEY MODAL -->
+<div id="api-key-modal" class="ytm-modal-backdrop">
+  <div class="ytm-modal-panel" style="max-width:540px;">
+    <div class="ytm-modal-head">
+      <div style="font-size:16px;font-weight:900;">🔑 Configurar YouTube Data API v3 (Gratis)</div>
+      <button class="small-btn" style="background:var(--card2);color:#fff;" onclick="closeApiKeyModal()">✕</button>
+    </div>
+    <div style="font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:12px;">
+      Para buscar <b>playlists reales de YouTube Music</b> y reproducir <b>canciones completas sin anuncios con tu cuenta Premium</b> (iniciada en este navegador):
+      <ol style="margin:8px 0 8px 18px;padding:0;color:var(--text);">
+        <li>Abre <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" style="color:var(--accent2);">Google Cloud → YouTube Data API v3</a> y pulsa <b>Habilitar</b>.</li>
+        <li>Ve a <a href="https://console.cloud.google.com/apis/credentials" target="_blank" style="color:var(--accent2);">Credenciales</a> → <b>+ Crear credenciales → Clave de API</b>.</li>
+        <li>Pega tu clave aquí abajo (se guarda solo en tu navegador, 100% gratis).</li>
+      </ol>
+    </div>
+    <div class="artist-input-row">
+      <input id="yt-api-key-input" class="text-input" type="password" placeholder="AIzaSy..." />
+      <button class="small-btn" onclick="saveYtApiKey()">Guardar</button>
+    </div>
+    <div id="yt-api-key-msg" style="font-size:12px;color:var(--muted);min-height:18px;"></div>
+  </div>
+</div>
+
+<!-- HIDDEN DOUBLE-BUFFERED YOUTUBE IFRAME PLAYERS (uses your browser's YouTube Music Premium session!) -->
+<div style="position:fixed;left:-9999px;top:-9999px;width:240px;height:140px;opacity:0;pointer-events:none;overflow:hidden;">
+  <div id="yt-player-a"></div>
+  <div id="yt-player-b"></div>
 </div>
 
 <!-- YTM RESULTS OVERLAY MODAL (never shifts the menu layout!) -->
@@ -2817,247 +2847,397 @@ function openCurrentInYtm() {
   window.open("https://music.youtube.com/search?q=" + q, "_blank");
 }
 
-// ==================== WEB AUDIO BRIDGE (FOR GITHUB PAGES / PC / ANY BROWSER) ====================
-(function setupWebBridge() {
+// ==================== YOUTUBE IFRAME PLAYER + DATA API v3 BRIDGE (100% FREE, USES YOUR PREMIUM SESSION!) ====================
+function getYtApiKey() {
+  return (localStorage.getItem("mq_yt_api_key") || "").trim();
+}
+
+function updateYtApiPill() {
+  const pill = document.getElementById("yt-api-btn");
+  const txt = document.getElementById("yt-api-text");
+  if (!pill || !txt) return;
+  if (getYtApiKey()) {
+    pill.classList.add("connected");
+    txt.textContent = "YouTube API ✓";
+  } else {
+    pill.classList.remove("connected");
+    txt.textContent = "🔑 Configurar YouTube API";
+  }
+}
+
+function openApiKeyModal() {
+  const inp = document.getElementById("yt-api-key-input");
+  if (inp) inp.value = getYtApiKey();
+  document.getElementById("yt-api-key-msg").textContent = "";
+  document.getElementById("api-key-modal").classList.add("open");
+}
+
+function closeApiKeyModal() {
+  document.getElementById("api-key-modal").classList.remove("open");
+}
+
+function saveYtApiKey() {
+  const val = (document.getElementById("yt-api-key-input").value || "").trim();
+  const msg = document.getElementById("yt-api-key-msg");
+  if (!val) {
+    localStorage.removeItem("mq_yt_api_key");
+    updateYtApiPill();
+    msg.innerHTML = `<span style="color:var(--amber);">Clave borrada.</span>`;
+    return;
+  }
+  localStorage.setItem("mq_yt_api_key", val);
+  updateYtApiPill();
+  msg.innerHTML = `<span style="color:var(--green);font-weight:700;">✅ ¡Clave guardada! Ya puedes buscar playlists reales de YouTube Music.</span>`;
+  setTimeout(closeApiKeyModal, 900);
+}
+
+(function setupYouTubeWebBridge() {
   if (typeof window.AndroidBridge !== "undefined") return;
 
-  const previewCache = new Map();
-  let activeAudio = null;
-  let preloadedAudio = null;
-  let preloadedKey = null;
+  // Load YouTube IFrame Player API
+  const tag = document.createElement("script");
+  tag.src = "https://www.youtube.com/iframe_api";
+  document.head.appendChild(tag);
+
+  let ytApiReady = false;
+  let playerA = null;
+  let playerB = null;
+  let activeSlot = "A";
   let stateTimer = null;
   let playToken = 0;
 
-  async function resolvePreviewUrl(query) {
+  const videoIdCache = new Map();
+  let preloadedKey = null;
+  let preloadedVid = null;
+  let preloadedReady = false;
+
+  function makePlayer(domId, slotName) {
+    return new YT.Player(domId, {
+      height: "140",
+      width: "240",
+      playerVars: {
+        autoplay: 0,
+        controls: 0,
+        disablekb: 1,
+        fs: 0,
+        modestbranding: 1,
+        rel: 0,
+        origin: window.location.origin
+      },
+      events: {
+        onStateChange: (ev) => {
+          if (slotName !== activeSlot) {
+            // Standby preloading finished buffering!
+            if (ev.data === YT.PlayerState.PLAYING || ev.data === YT.PlayerState.CUED) {
+              try {
+                ev.target.mute();
+                ev.target.pauseVideo();
+                preloadedReady = true;
+              } catch (e) {}
+            }
+            return;
+          }
+          if (ev.data === YT.PlayerState.ENDED) {
+            const dur = ev.target.getDuration ? ev.target.getDuration() : 0;
+            window.onNativePlayerState && window.onNativePlayerState("ended", dur, dur);
+          }
+        },
+        onError: (ev) => {
+          if (slotName === activeSlot) {
+            window.onNativePlayerState && window.onNativePlayerState("error", 0, 0);
+          }
+        }
+      }
+    });
+  }
+
+  window.onYouTubeIframeAPIReady = function() {
+    ytApiReady = true;
+    playerA = makePlayer("yt-player-a", "A");
+    playerB = makePlayer("yt-player-b", "B");
+  };
+
+  function getPlayer(slot) { return slot === "A" ? playerA : playerB; }
+  function otherSlot(slot) { return slot === "A" ? "B" : "A"; }
+
+  function stopTimer() {
+    if (stateTimer) { clearInterval(stateTimer); stateTimer = null; }
+  }
+
+  function startMonitor(player, token, expectedVid) {
+    stopTimer();
+    stateTimer = setInterval(() => {
+      if (token !== playToken) { stopTimer(); return; }
+      if (!player || typeof player.getPlayerState !== "function") return;
+      try {
+        const st = player.getPlayerState();
+        const ct = player.getCurrentTime ? (player.getCurrentTime() || 0) : 0;
+        const dur = player.getDuration ? (player.getDuration() || 0) : 0;
+        const vd = player.getVideoData ? player.getVideoData() : null;
+        if (expectedVid && vd && vd.video_id && vd.video_id !== expectedVid) {
+          window.onNativePlayerState && window.onNativePlayerState("loading", 0, 0);
+          return;
+        }
+        if (st === YT.PlayerState.PLAYING) {
+          const pastStart = (dur > 0 && dur <= 35) ? (ct > 0.1) : (ct >= 19.0);
+          if (pastStart) {
+            window.onNativePlayerState && window.onNativePlayerState("playing", ct, dur);
+          } else {
+            window.onNativePlayerState && window.onNativePlayerState("loading", ct, dur);
+          }
+        } else if (st === YT.PlayerState.PAUSED) {
+          window.onNativePlayerState && window.onNativePlayerState("paused", ct, dur);
+        } else if (st === YT.PlayerState.ENDED) {
+          window.onNativePlayerState && window.onNativePlayerState("ended", ct, dur);
+          stopTimer();
+        } else {
+          window.onNativePlayerState && window.onNativePlayerState("loading", ct, dur);
+        }
+      } catch (e) {}
+    }, 220);
+  }
+
+  async function resolveYouTubeVideoId(query) {
     const key = query.trim().toLowerCase();
-    if (previewCache.has(key)) return previewCache.get(key);
+    if (videoIdCache.has(key)) return videoIdCache.get(key);
+    const apiKey = getYtApiKey();
+    if (!apiKey) return null;
     try {
-      const url = "https://itunes.apple.com/search?term=" + encodeURIComponent(query) + "&entity=song&limit=5&country=ES";
+      const url = "https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&videoCategoryId=10&maxResults=3&q="
+        + encodeURIComponent(query + " audio") + "&key=" + encodeURIComponent(apiKey);
       const res = await fetch(url);
       if (res.ok) {
         const data = await res.json();
-        const hit = (data.results || []).find(r => r.previewUrl);
-        if (hit && hit.previewUrl) {
-          previewCache.set(key, hit.previewUrl);
-          return hit.previewUrl;
+        const item = (data.items || [])[0];
+        if (item && item.id && item.id.videoId) {
+          videoIdCache.set(key, item.id.videoId);
+          return item.id.videoId;
         }
       }
     } catch (e) {}
     return null;
   }
 
-  function stopTimer() {
-    if (stateTimer) { clearInterval(stateTimer); stateTimer = null; }
+  async function enrichYearItunes(song) {
+    try {
+      const res = await fetch("https://itunes.apple.com/search?term="
+        + encodeURIComponent(song.artist + " " + song.title) + "&entity=song&limit=2&country=ES");
+      if (res.ok) {
+        const data = await res.json();
+        const hit = (data.results || [])[0];
+        if (hit && hit.releaseDate && hit.releaseDate.length >= 4) {
+          const y = parseInt(hit.releaseDate.slice(0, 4), 10);
+          if (!isNaN(y)) song.year = y;
+        }
+      }
+    } catch (e) {}
   }
 
-  function attachMonitor(audio, token) {
-    stopTimer();
-    stateTimer = setInterval(() => {
-      if (token !== playToken) { stopTimer(); return; }
-      if (!audio) return;
-      const ct = isNaN(audio.currentTime) ? 0 : audio.currentTime;
-      const dur = (isNaN(audio.duration) || !isFinite(audio.duration)) ? 30 : audio.duration;
-      if (audio.ended) {
-        window.onNativePlayerState && window.onNativePlayerState("ended", ct, dur);
-        stopTimer();
-      } else if (audio.paused) {
-        window.onNativePlayerState && window.onNativePlayerState("paused", ct, dur);
-      } else if (ct > 0.05) {
-        window.onNativePlayerState && window.onNativePlayerState("playing", ct, dur);
-      } else {
-        window.onNativePlayerState && window.onNativePlayerState("loading", ct, dur);
-      }
-    }, 180);
+  function parseYtTitle(rawTitle, channelTitle) {
+    let t = (rawTitle || "").replace(/\s*[\(\[](Official[^)\]]*|Audio|Lyrics|Video[^)\]]*|Remaster[^)\]]*|HD|4K|MV)[\)\]]/gi, "").trim();
+    let artist = (channelTitle || "").replace(/\s*-\s*Topic$/i, "").replace(/VEVO$/i, "").trim();
+    let title = t;
+    if (t.includes(" - ")) {
+      const parts = t.split(" - ");
+      artist = parts[0].trim();
+      title = parts.slice(1).join(" - ").trim();
+    }
+    return { title: title || rawTitle, artist: artist || "Desconocido" };
   }
 
   window.AndroidBridge = {
-    checkYtmLogin: () => true,
-    openYtmLogin: () => {},
+    checkYtmLogin: () => !!getYtApiKey(),
+    openYtmLogin: () => openApiKeyModal(),
     isTvDevice: () => false,
-    prefetchSong: (q) => { resolvePreviewUrl(q); },
+    prefetchSong: (q) => { resolveYouTubeVideoId(q); },
     preloadNextSong: async (q) => {
-      const key = (q || "").trim().toLowerCase();
-      if (!key || key === preloadedKey) return;
-      const url = await resolvePreviewUrl(q);
-      if (!url) return;
-      const a = new Audio(url);
-      a.preload = "auto";
-      a.load();
+      if (!ytApiReady || !q) return;
+      const key = q.trim().toLowerCase();
+      if (key === preloadedKey) return;
+      const vid = await resolveYouTubeVideoId(q);
+      if (!vid) return;
+      const standby = getPlayer(otherSlot(activeSlot));
+      if (!standby || typeof standby.cueVideoById !== "function") return;
       preloadedKey = key;
-      preloadedAudio = a;
+      preloadedVid = vid;
+      preloadedReady = false;
+      try {
+        standby.mute();
+        standby.cueVideoById({ videoId: vid, startSeconds: 20 });
+      } catch (e) {}
     },
     playSong: async (q) => {
       const token = ++playToken;
       stopTimer();
-      if (activeAudio) {
-        try { activeAudio.pause(); activeAudio.src = ""; } catch (e) {}
-        activeAudio = null;
+      const curP = getPlayer(activeSlot);
+      if (curP && typeof curP.pauseVideo === "function") {
+        try { curP.pauseVideo(); } catch (e) {}
       }
+
+      if (!getYtApiKey()) {
+        window.onNativePlayerState && window.onNativePlayerState("error", 0, 0);
+        openApiKeyModal();
+        return;
+      }
+
       const key = (q || "").trim().toLowerCase();
-      if (key === preloadedKey && preloadedAudio) {
-        activeAudio = preloadedAudio;
-        preloadedAudio = null;
-        preloadedKey = null;
-      } else {
-        window.onNativePlayerState && window.onNativePlayerState("loading", 0, 0);
-        const url = await resolvePreviewUrl(q);
-        if (token !== playToken) return;
-        if (!url) {
-          window.onNativePlayerState && window.onNativePlayerState("error", 0, 0);
+      if (preloadedReady && key === preloadedKey && preloadedVid) {
+        activeSlot = otherSlot(activeSlot);
+        const p = getPlayer(activeSlot);
+        const vid = preloadedVid;
+        preloadedKey = null; preloadedVid = null; preloadedReady = false;
+        try {
+          p.unMute();
+          p.setVolume(100);
+          p.playVideo();
+          startMonitor(p, token, vid);
           return;
-        }
-        activeAudio = new Audio(url);
+        } catch (e) {}
       }
-      activeAudio.volume = 1.0;
-      activeAudio.currentTime = 0;
-      activeAudio.play().catch(() => {});
-      attachMonitor(activeAudio, token);
+
+      preloadedKey = null; preloadedVid = null; preloadedReady = false;
+      window.onNativePlayerState && window.onNativePlayerState("loading", 0, 0);
+
+      const vid = await resolveYouTubeVideoId(q);
+      if (token !== playToken) return;
+      if (!vid || !ytApiReady) {
+        window.onNativePlayerState && window.onNativePlayerState("error", 0, 0);
+        return;
+      }
+      const p = getPlayer(activeSlot);
+      try {
+        p.unMute();
+        p.setVolume(100);
+        p.loadVideoById({ videoId: vid, startSeconds: 20 });
+        startMonitor(p, token, vid);
+      } catch (e) {
+        window.onNativePlayerState && window.onNativePlayerState("error", 0, 0);
+      }
     },
-    pauseSong: () => { if (activeAudio) activeAudio.pause(); },
-    resumeSong: () => { if (activeAudio) activeAudio.play().catch(() => {}); },
+    pauseSong: () => {
+      const p = getPlayer(activeSlot);
+      if (p && typeof p.pauseVideo === "function") p.pauseVideo();
+    },
+    resumeSong: () => {
+      const p = getPlayer(activeSlot);
+      if (p && typeof p.playVideo === "function") { p.unMute(); p.playVideo(); }
+    },
     stopSong: () => {
       playToken++;
       stopTimer();
-      if (activeAudio) { try { activeAudio.pause(); } catch (e) {} activeAudio = null; }
-      if (preloadedAudio) { try { preloadedAudio.pause(); } catch (e) {} preloadedAudio = null; preloadedKey = null; }
+      preloadedKey = null; preloadedVid = null; preloadedReady = false;
+      try { if (playerA && playerA.stopVideo) playerA.stopVideo(); } catch (e) {}
+      try { if (playerB && playerB.stopVideo) playerB.stopVideo(); } catch (e) {}
     },
     searchYtmCatalog: async (query, cbId) => {
+      const apiKey = getYtApiKey();
+      if (!apiKey) {
+        openApiKeyModal();
+        window.onYtmCatalogSearch && window.onYtmCatalogSearch(cbId, "[]");
+        return;
+      }
       const out = [];
-      const qLow = query.trim().toLowerCase();
       try {
-        // 1. Built-in curated genre playlists matching query
-        (window.MUSIC_GENRES || []).forEach(g => {
-          if (g.id === "mix") return;
-          if (g.name.toLowerCase().includes(qLow) || g.desc.toLowerCase().includes(qLow) || qLow.includes(g.id)) {
-            out.push({
-              type: "playlist",
-              title: g.emoji + " " + g.name,
-              subtitle: g.desc + " (Catálogo curado)",
-              browseId: "GENRE:" + g.id,
-              thumb: ""
-            });
-          }
-        });
+        // Direct YouTube / YouTube Music playlist URL pasted!
+        const listMatch = query.match(/[?&]list=([a-zA-Z0-9_-]+)/);
+        if (listMatch) {
+          out.push({
+            type: "playlist",
+            title: "Playlist pegada por enlace",
+            subtitle: "ID: " + listMatch[1],
+            browseId: listMatch[1],
+            thumb: ""
+          });
+          window.onYtmCatalogSearch && window.onYtmCatalogSearch(cbId, JSON.stringify(out));
+          return;
+        }
 
-        // 2. Fetch Artists & Real Compilation Albums/Playlists in parallel!
-        const [artRes, albRes] = await Promise.all([
-          fetch("https://itunes.apple.com/search?term=" + encodeURIComponent(query) + "&entity=musicArtist&limit=5&country=ES"),
-          fetch("https://itunes.apple.com/search?term=" + encodeURIComponent(query) + "&entity=album&limit=12&country=ES")
+        const [plRes, chRes] = await Promise.all([
+          fetch("https://www.googleapis.com/youtube/v3/search?part=snippet&type=playlist&maxResults=10&q="
+            + encodeURIComponent(query) + "&key=" + encodeURIComponent(apiKey)),
+          fetch("https://www.googleapis.com/youtube/v3/search?part=snippet&type=channel&maxResults=4&q="
+            + encodeURIComponent(query) + "&key=" + encodeURIComponent(apiKey))
         ]);
 
-        if (artRes.ok) {
-          const data = await artRes.json();
-          const seen = new Set();
-          for (const a of (data.results || [])) {
-            const name = (a.artistName || "").trim();
-            if (!name || !a.artistId || seen.has(name.toLowerCase())) continue;
-            seen.add(name.toLowerCase());
+        if (chRes.ok) {
+          const data = await chRes.json();
+          for (const it of (data.items || [])) {
+            const sn = it.snippet || {};
+            const name = (sn.channelTitle || sn.title || "").replace(/\s*-\s*Topic$/i, "").trim();
+            if (!name) continue;
             out.push({
               type: "artist",
               title: name,
-              subtitle: a.primaryGenreName ? ("Artista • " + a.primaryGenreName) : "Artista",
-              browseId: "ARTISTID:" + a.artistId + ":" + name,
-              thumb: ""
+              subtitle: "Artista / Canal en YouTube",
+              browseId: it.id.channelId || name,
+              thumb: (sn.thumbnails && sn.thumbnails.default && sn.thumbnails.default.url) || ""
             });
           }
         }
 
-        if (albRes.ok) {
-          const data = await albRes.json();
-          const seenAlb = new Set();
-          // Prioritize compilations / playlists with many tracks (>= 8 tracks)
-          const albums = (data.results || [])
-            .filter(a => a.collectionId && a.collectionName && (a.trackCount || 0) >= 6)
-            .sort((a, b) => (b.trackCount || 0) - (a.trackCount || 0));
-          for (const alb of albums) {
-            const k = alb.collectionName.toLowerCase();
-            if (seenAlb.has(k)) continue;
-            seenAlb.add(k);
+        if (plRes.ok) {
+          const data = await plRes.json();
+          for (const it of (data.items || [])) {
+            const sn = it.snippet || {};
+            const pid = it.id && it.id.playlistId;
+            if (!pid || !sn.title) continue;
             out.push({
               type: "playlist",
-              title: alb.collectionName,
-              subtitle: (alb.artistName || "Varios Artistas") + " • " + alb.trackCount + " canciones",
-              browseId: "ALBUM:" + alb.collectionId,
-              thumb: alb.artworkUrl100 || ""
+              title: sn.title,
+              subtitle: "Playlist de " + (sn.channelTitle || "YouTube"),
+              browseId: pid,
+              thumb: (sn.thumbnails && sn.thumbnails.default && sn.thumbnails.default.url) || ""
             });
-            if (out.length >= 14) break;
           }
         }
-
-        // 3. General thematic mix fallback
-        out.push({
-          type: "playlist",
-          title: "Mix temático: " + query,
-          subtitle: "Búsqueda abierta de canciones sobre \"" + query + "\"",
-          browseId: "QUERY:" + query,
-          thumb: ""
-        });
       } catch (e) {}
       window.onYtmCatalogSearch && window.onYtmCatalogSearch(cbId, JSON.stringify(out));
     },
-    loadYtmPlaylistTracks: async (browseId, cbId) => {
-      let tracks = [];
+    loadYtmPlaylistTracks: async (playlistId, cbId) => {
+      const apiKey = getYtApiKey();
+      const tracks = [];
       try {
-        if (browseId.startsWith("GENRE:")) {
-          const gid = browseId.slice(6);
-          tracks = window.SONG_CATALOG.filter(s => s.genre === gid);
-        } else if (browseId.startsWith("ALBUM:")) {
-          const cid = browseId.slice(6);
-          const res = await fetch("https://itunes.apple.com/lookup?id=" + encodeURIComponent(cid) + "&entity=song&limit=100&country=ES");
-          if (res.ok) {
-            const data = await res.json();
-            const seen = new Set();
-            for (const it of (data.results || [])) {
-              if (it.wrapperType !== "track" || !it.previewUrl || !it.trackName || !it.artistName) continue;
-              const clean = it.trackName.replace(/\s*\((Remaster[^)]*|Live[^)]*|Acoustic[^)]*|Radio Edit|Single Version)\)/i, "").trim() || it.trackName;
-              const k = (it.artistName + "::" + clean).toLowerCase();
-              if (seen.has(k)) continue;
-              seen.add(k);
-              const year = (it.releaseDate && it.releaseDate.length >= 4) ? parseInt(it.releaseDate.slice(0, 4), 10) : 2015;
-              previewCache.set((it.artistName + " " + clean).toLowerCase(), it.previewUrl);
-              tracks.push({ title: clean, artist: it.artistName, year: isNaN(year) ? 2015 : year, isGroup: false, genre: "web" });
-            }
+        const res = await fetch("https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId="
+          + encodeURIComponent(playlistId) + "&key=" + encodeURIComponent(apiKey));
+        if (res.ok) {
+          const data = await res.json();
+          const seen = new Set();
+          for (const it of (data.items || [])) {
+            const sn = it.snippet || {};
+            const vid = sn.resourceId && sn.resourceId.videoId;
+            if (!vid || !sn.title || sn.title === "Private video" || sn.title === "Deleted video") continue;
+            const parsed = parseYtTitle(sn.title, sn.videoOwnerChannelTitle || sn.channelTitle);
+            const k = (parsed.artist + "::" + parsed.title).toLowerCase();
+            if (seen.has(k)) continue;
+            seen.add(k);
+            videoIdCache.set((parsed.artist + " " + parsed.title).toLowerCase(), vid);
+            const pubYear = (sn.publishedAt && sn.publishedAt.length >= 4) ? parseInt(sn.publishedAt.slice(0, 4), 10) : 2015;
+            tracks.push({ title: parsed.title, artist: parsed.artist, year: pubYear, isGroup: false, genre: "ytm" });
           }
-        } else {
-          const q = browseId.startsWith("QUERY:") ? browseId.slice(6) : browseId;
-          const res = await fetch("https://itunes.apple.com/search?term=" + encodeURIComponent(q) + "&entity=song&limit=80&country=ES");
-          if (res.ok) {
-            const data = await res.json();
-            const seen = new Set();
-            for (const it of (data.results || [])) {
-              if (!it.previewUrl || !it.trackName || !it.artistName) continue;
-              const clean = it.trackName.replace(/\s*\((Remaster[^)]*|Live[^)]*|Acoustic[^)]*|Radio Edit|Single Version)\)/i, "").trim() || it.trackName;
-              const k = (it.artistName + "::" + clean).toLowerCase();
-              if (seen.has(k)) continue;
-              seen.add(k);
-              const year = (it.releaseDate && it.releaseDate.length >= 4) ? parseInt(it.releaseDate.slice(0, 4), 10) : 2015;
-              previewCache.set((it.artistName + " " + clean).toLowerCase(), it.previewUrl);
-              tracks.push({ title: clean, artist: it.artistName, year: isNaN(year) ? 2015 : year, isGroup: false, genre: "web" });
-            }
-          }
+          const picked = shuffle(tracks).slice(0, 35);
+          await Promise.all(picked.slice(0, 20).map(s => enrichYearItunes(s)));
+          window.onYtmTracksLoaded && window.onYtmTracksLoaded(cbId, JSON.stringify(picked));
+          return;
         }
       } catch (e) {}
-      window.onYtmTracksLoaded && window.onYtmTracksLoaded(cbId, JSON.stringify(shuffle(tracks).slice(0, 50)));
+      window.onYtmTracksLoaded && window.onYtmTracksLoaded(cbId, JSON.stringify(tracks));
     },
     searchArtistSongs: async (artistName, cbId) => {
       const tracks = [];
       try {
-        let url = "https://itunes.apple.com/search?term=" + encodeURIComponent(artistName) + "&entity=song&limit=80&country=ES";
-        if (pendingSelectedItem && pendingSelectedItem.browseId && pendingSelectedItem.browseId.startsWith("ARTISTID:")) {
-          const aid = pendingSelectedItem.browseId.split(":")[1];
-          if (aid) url = "https://itunes.apple.com/lookup?id=" + encodeURIComponent(aid) + "&entity=song&limit=80&country=ES";
-        }
-        const res = await fetch(url);
+        const res = await fetch("https://itunes.apple.com/search?term=" + encodeURIComponent(artistName) + "&entity=song&limit=80&country=ES");
         if (res.ok) {
           const data = await res.json();
           const seen = new Set();
+          const needle = artistName.trim().toLowerCase();
           for (const it of (data.results || [])) {
-            if (it.wrapperType !== "track" || !it.previewUrl || !it.trackName || !it.artistName) continue;
+            if (!it.trackName || !it.artistName) continue;
+            const aLow = it.artistName.toLowerCase();
+            if (!aLow.includes(needle) && !needle.includes(aLow)) continue;
             const clean = it.trackName.replace(/\s*\((Remaster[^)]*|Live[^)]*|Acoustic[^)]*|Radio Edit|Single Version)\)/i, "").trim() || it.trackName;
             if (seen.has(clean.toLowerCase())) continue;
             seen.add(clean.toLowerCase());
             const year = (it.releaseDate && it.releaseDate.length >= 4) ? parseInt(it.releaseDate.slice(0, 4), 10) : 2015;
-            previewCache.set((it.artistName + " " + clean).toLowerCase(), it.previewUrl);
             tracks.push({ title: clean, artist: it.artistName, year: isNaN(year) ? 2015 : year, isGroup: false, genre: "artista" });
           }
         }
@@ -3067,6 +3247,7 @@ function openCurrentInYtm() {
   };
 })();
 
+updateYtApiPill();
 init();
 </script>
 </body>
