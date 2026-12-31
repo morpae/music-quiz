@@ -89,25 +89,44 @@ function shuffle(arr) {
   return a;
 }
 
+function cleanArtistName(artist) {
+  return (artist || "")
+    .replace(/\s*-\s*Topic$/i, "")
+    .replace(/\s*VEVO$/i, "")
+    .replace(/\s*Official$/i, "")
+    .trim();
+}
+
 async function enrichTrack(song) {
   try {
+    const cleanArtist = cleanArtistName(song.artist);
+    const primaryToken = cleanArtist.toLowerCase().split(/[,&x(]/)[0].trim().split(/\s+/)[0] || "";
     const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 3200);
+    const t = setTimeout(() => ctrl.abort(), 3800);
     const res = await fetch(
-      `https://itunes.apple.com/search?term=${encodeURIComponent(song.artist + " " + song.title)}&entity=song&limit=2&country=ES`,
+      `https://itunes.apple.com/search?term=${encodeURIComponent(cleanArtist + " " + song.title)}&entity=song&limit=15&country=ES`,
       { signal: ctrl.signal }
     );
     clearTimeout(t);
     if (res.ok) {
       const data = await res.json();
-      const first = data?.results?.[0];
-      if (first?.releaseDate?.length >= 4) {
-        const y = parseInt(first.releaseDate.slice(0, 4), 10);
-        if (!isNaN(y)) song.year = y;
+      let minYear = null;
+      for (const it of (data?.results || [])) {
+        const itArtist = (it.artistName || "").toLowerCase();
+        const itTrack = (it.trackName || "").toLowerCase();
+        if (itArtist.includes("karaoke") || itArtist.includes("tribute") || itTrack.includes("karaoke")) continue;
+        if (primaryToken && !itArtist.includes(primaryToken)) continue;
+        if (it.releaseDate && it.releaseDate.length >= 4) {
+          const y = parseInt(it.releaseDate.slice(0, 4), 10);
+          if (!isNaN(y) && y >= 1950 && y <= 2026) {
+            if (minYear === null || y < minYear) minYear = y;
+          }
+        }
+        if (isCollaboration(it.artistName, it.trackName)) {
+          song.isGroup = true;
+        }
       }
-      if (first && isCollaboration(first.artistName, first.trackName)) {
-        song.isGroup = true;
-      }
+      if (minYear !== null) song.year = minYear;
     }
   } catch {}
 }
@@ -213,39 +232,52 @@ export default async function handler(req, res) {
         const artist = firstRunArtist(r, 1);
         if (!vid || !title || !artist) continue;
         const cleanTitle = title.replace(/\s*\((Official[^)]*|Audio|Lyrics|Video[^)]*|Remaster[^)]*)\)/gi, "").trim() || title;
-        const key = (artist + "::" + cleanTitle).toLowerCase();
+        const cleanArtist = cleanArtistName(artist);
+        const key = (cleanArtist + "::" + cleanTitle).toLowerCase();
         if (seen.has(key)) continue;
         seen.add(key);
-        songs.push({ title: cleanTitle, artist, year: 2015, isGroup: isCollaboration(artist, title), videoId: vid, genre: "ytm" });
+        songs.push({ title: cleanTitle, artist: cleanArtist, year: null, isGroup: isCollaboration(cleanArtist, title), videoId: vid, genre: "ytm" });
         if (songs.length >= 100) break;
       }
-      songs = shuffle(songs).slice(0, 35);
-      await Promise.all(songs.slice(0, 20).map(s => enrichTrack(s)));
+      songs = shuffle(songs).slice(0, 30);
+      await Promise.all(songs.map(s => enrichTrack(s)));
       return res.status(200).json(songs);
     }
 
     if (action === "artist") {
-      const artistName = String(name || q).trim();
+      const artistName = cleanArtistName(String(name || q));
       if (!artistName) return res.status(200).json([]);
-      const resIt = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(artistName)}&entity=song&limit=80&country=ES`);
-      const songs = [];
+      const resIt = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(artistName)}&entity=song&limit=100&country=ES`);
+      const byTitle = new Map();
       if (resIt.ok) {
         const data = await resIt.json();
-        const seen = new Set();
         const needle = artistName.toLowerCase();
         for (const it of (data.results || [])) {
           if (!it.trackName || !it.artistName) continue;
           const aLow = it.artistName.toLowerCase();
+          if (aLow.includes("karaoke") || aLow.includes("tribute")) continue;
           if (!aLow.includes(needle) && !needle.includes(aLow)) continue;
-          const clean = it.trackName.replace(/\s*\((Remaster[^)]*|Live[^)]*|Acoustic[^)]*|Radio Edit|Single Version)\)/gi, "").trim() || it.trackName;
-          if (seen.has(clean.toLowerCase())) continue;
-          seen.add(clean.toLowerCase());
-          const year = (it.releaseDate && it.releaseDate.length >= 4) ? parseInt(it.releaseDate.slice(0, 4), 10) : 2015;
-          songs.push({ title: clean, artist: it.artistName, year: isNaN(year) ? 2015 : year, isGroup: isCollaboration(it.artistName, it.trackName), genre: "artista" });
-          if (songs.length >= 50) break;
+          const clean = it.trackName.replace(/\s*[\(\[](Remaster[^)\]]*|Live[^)\]]*|Acoustic[^)\]]*|Radio Edit|Single Version|Bonus[^)\]]*|Deluxe[^)\]]*)[\)\]]/gi, "").trim() || it.trackName;
+          const normKey = clean.toLowerCase();
+          const year = (it.releaseDate && it.releaseDate.length >= 4) ? parseInt(it.releaseDate.slice(0, 4), 10) : null;
+          const validYear = (year && !isNaN(year) && year >= 1950 && year <= 2026) ? year : null;
+          if (byTitle.has(normKey)) {
+            const existing = byTitle.get(normKey);
+            if (validYear !== null && (existing.year === null || validYear < existing.year)) {
+              existing.year = validYear;
+            }
+          } else if (byTitle.size < 50) {
+            byTitle.set(normKey, {
+              title: clean,
+              artist: it.artistName,
+              year: validYear,
+              isGroup: isCollaboration(it.artistName, it.trackName),
+              genre: "artista"
+            });
+          }
         }
       }
-      return res.status(200).json(shuffle(songs));
+      return res.status(200).json(shuffle(Array.from(byTitle.values())));
     }
 
     if (action === "resolve") {
