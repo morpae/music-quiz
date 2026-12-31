@@ -1,0 +1,3007 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>MusicQuiz YTM</title>
+<style>
+  :root {
+    --bg: #0B0B14;
+    --card: #151526;
+    --card2: #1D1D35;
+    --border: rgba(255,255,255,0.09);
+    --text: #F4F5FF;
+    --muted: #9A9EC2;
+    --accent: #FF2E63;
+    --accent2: #08D9D6;
+    --green: #22C55E;
+    --amber: #F59E0B;
+    --red: #EF4444;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  .screen {
+    display: none;
+    padding: 16px 16px 96px 16px;
+    max-width: 560px;
+    margin: 0 auto;
+    animation: fadeIn 0.22s ease;
+  }
+  .screen.active { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Header */
+  .app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-logo {
+    width: 40px; height: 40px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #FF2E63, #8B5CF6);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    box-shadow: 0 4px 16px rgba(255,46,99,0.35);
+  }
+  .brand h1 {
+    margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.3px;
+  }
+  .brand small {
+    display: block; font-size: 11px; color: var(--muted); font-weight: 500;
+  }
+
+  .ytm-pill {
+    display: flex; align-items: center; gap: 6px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-size: 12px; font-weight: 700;
+    border: 1px solid var(--border);
+    background: var(--card2);
+    color: var(--text);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .ytm-pill .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--amber);
+  }
+  .ytm-pill.connected {
+    border-color: rgba(34,197,94,0.4);
+    background: rgba(34,197,94,0.12);
+    color: #86EFAC;
+  }
+  .ytm-pill.connected .dot { background: var(--green); }
+
+  /* Cards & Sections */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--muted);
+    margin: 0 0 10px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* Counter */
+  .counter-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .counter-controls {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .round-btn {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--card2);
+    color: var(--text);
+    font-size: 20px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .round-btn:active { transform: scale(0.92); }
+  .counter-val {
+    font-size: 20px; font-weight: 800; min-width: 28px; text-align: center;
+  }
+
+  /* Players list */
+  .player-row {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+  .player-top {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 8px;
+  }
+  .player-avatar {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 15px; color: #fff;
+    flex-shrink: 0;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.4);
+  }
+  .player-input {
+    flex: 1;
+    background: rgba(0,0,0,0.28);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 600;
+    outline: none;
+  }
+  .player-input:focus { border-color: var(--accent2); }
+  .color-palette {
+    display: flex; gap: 7px; flex-wrap: nowrap; padding-left: 42px;
+  }
+  .color-swatch {
+    width: 22px; height: 22px; border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: transform 0.12s;
+  }
+  .color-swatch.selected {
+    border-color: #fff;
+    transform: scale(1.18);
+    box-shadow: 0 0 0 2px rgba(255,255,255,0.25);
+  }
+
+  /* Segmented Tabs */
+  .seg-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    background: rgba(0,0,0,0.3);
+    padding: 4px;
+    border-radius: 12px;
+    margin-bottom: 12px;
+  }
+  .seg-tab {
+    padding: 9px 10px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .seg-tab.active {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 2px 10px rgba(255,46,99,0.35);
+  }
+
+  /* Genre Grid */
+  .genre-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .genre-card {
+    background: var(--card2);
+    border: 2px solid transparent;
+    border-radius: 12px;
+    padding: 10px;
+    cursor: pointer;
+    text-align: left;
+  }
+  .genre-card.selected {
+    border-color: var(--accent2);
+    background: rgba(8,217,214,0.12);
+  }
+  .genre-card .g-emoji { font-size: 20px; margin-bottom: 3px; }
+  .genre-card .g-name { font-size: 14px; font-weight: 700; }
+  .genre-card .g-desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* Artist search */
+  .artist-input-row {
+    display: flex; gap: 8px; margin-bottom: 10px;
+  }
+  .text-input {
+    flex: 1;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    color: var(--text);
+    font-size: 15px;
+    outline: none;
+  }
+  .text-input:focus { border-color: var(--accent2); }
+  .small-btn {
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: none;
+    background: var(--accent2);
+    color: #061518;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .chips-wrap {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;
+  }
+  .chip {
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .chip.selected {
+    background: rgba(8,217,214,0.18);
+    border-color: var(--accent2);
+    color: var(--accent2);
+  }
+  .artist-status {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+    min-height: 18px;
+  }
+
+  /* Pill selectors */
+  .pill-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .pill-row.four { grid-template-columns: repeat(4, 1fr); }
+  .pill-opt {
+    padding: 10px 6px;
+    border-radius: 11px;
+    background: var(--card2);
+    border: 2px solid transparent;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+    cursor: pointer;
+  }
+  .pill-opt.selected {
+    border-color: var(--accent);
+    background: rgba(255,46,99,0.15);
+  }
+
+  /* Category checkboxes in menu */
+  .cat-checks {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .cat-check {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px;
+    border-radius: 11px;
+    background: var(--card2);
+    border: 2px solid transparent;
+    cursor: pointer;
+    font-size: 13px; font-weight: 700;
+  }
+  .cat-check.selected {
+    border-color: var(--green);
+    background: rgba(34,197,94,0.12);
+  }
+  .cat-box {
+    width: 18px; height: 18px; border-radius: 5px;
+    border: 2px solid var(--muted);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; flex-shrink: 0;
+  }
+  .cat-check.selected .cat-box {
+    background: var(--green);
+    border-color: var(--green);
+    color: #052e16;
+  }
+
+  /* Primary sticky CTA */
+  .sticky-cta {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    padding: 12px 16px 16px 16px;
+    background: linear-gradient(to top, var(--bg) 75%, rgba(11,11,20,0));
+    z-index: 20;
+  }
+  .sticky-cta-inner { max-width: 560px; margin: 0 auto; }
+  .primary-btn {
+    width: 100%;
+    padding: 15px 18px;
+    border-radius: 14px;
+    border: none;
+    background: linear-gradient(135deg, #FF2E63, #FF6B6B);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    box-shadow: 0 6px 22px rgba(255,46,99,0.4);
+  }
+  .primary-btn:active { transform: scale(0.98); }
+  .primary-btn:disabled { opacity: 0.5; }
+  .secondary-btn {
+    width: 100%;
+    padding: 13px 16px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--card2);
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* READY SCREEN */
+  .ready-box {
+    text-align: center;
+    padding: 26px 16px;
+  }
+  .big-avatar {
+    width: 88px; height: 88px;
+    border-radius: 50%;
+    margin: 0 auto 14px auto;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 38px; font-weight: 900; color: #fff;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    border: 4px solid rgba(255,255,255,0.25);
+  }
+  .ready-turn-label {
+    font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted);
+    font-weight: 700;
+  }
+  .ready-player-name {
+    font-size: 28px; font-weight: 900; margin: 4px 0 8px 0;
+  }
+  .ready-sub {
+    font-size: 14px; color: var(--muted); margin-bottom: 22px;
+  }
+  .scoreboard-mini {
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+    margin-bottom: 18px;
+  }
+  .score-chip {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    font-size: 12px; font-weight: 700;
+  }
+  .score-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  /* PLAY SCREEN */
+  .play-top-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .player-badge {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 12px 6px 6px;
+    border-radius: 999px;
+    background: var(--card2);
+    border: 2px solid var(--accent);
+    font-weight: 800; font-size: 14px;
+  }
+  .player-badge .mini-av {
+    width: 26px; height: 26px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 13px; font-weight: 900;
+  }
+  .round-pill {
+    font-size: 12px; font-weight: 700; color: var(--muted);
+    background: var(--card); padding: 6px 10px; border-radius: 999px;
+    border: 1px solid var(--border);
+  }
+  .quit-x {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--card); color: var(--muted);
+    font-size: 16px; cursor: pointer;
+  }
+
+  /* Audio mystery card */
+  .audio-card {
+    background: linear-gradient(135deg, #1B1B36, #141428);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .audio-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 10px;
+  }
+  .eq-wrap {
+    display: flex; align-items: flex-end; gap: 4px; height: 26px;
+  }
+  .eq-bar {
+    width: 5px; height: 8px; border-radius: 3px;
+    background: var(--accent2);
+    transition: height 0.15s;
+  }
+  .eq-wrap.playing .eq-bar:nth-child(1) { animation: eq 0.55s infinite alternate; }
+  .eq-wrap.playing .eq-bar:nth-child(2) { animation: eq 0.42s infinite alternate 0.1s; }
+  .eq-wrap.playing .eq-bar:nth-child(3) { animation: eq 0.65s infinite alternate 0.2s; }
+  .eq-wrap.playing .eq-bar:nth-child(4) { animation: eq 0.48s infinite alternate 0.05s; }
+  .eq-wrap.playing .eq-bar:nth-child(5) { animation: eq 0.58s infinite alternate 0.15s; }
+  @keyframes eq {
+    from { height: 6px; background: var(--accent2); }
+    to { height: 26px; background: var(--accent); }
+  }
+  .audio-status-text {
+    flex: 1;
+    font-size: 13px; font-weight: 700;
+  }
+  .audio-status-text small {
+    display: block; font-size: 11px; color: var(--muted); font-weight: 500;
+  }
+  .timer-num {
+    font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums;
+    color: var(--accent2);
+  }
+  .timer-num.urgent { color: var(--red); }
+  .progress-track {
+    width: 100%; height: 7px; border-radius: 999px;
+    background: rgba(255,255,255,0.1);
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    transition: width 0.25s linear;
+  }
+
+  /* Quiz Question Checkboxes */
+  .q-block {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .q-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 9px;
+    font-size: 13px; font-weight: 800;
+  }
+  .q-pts {
+    font-size: 11px; font-weight: 800;
+    padding: 3px 8px; border-radius: 999px;
+    background: rgba(8,217,214,0.14);
+    color: var(--accent2);
+  }
+  .opt-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .opt-grid.one-col { grid-template-columns: 1fr; }
+  .opt-btn {
+    display: flex; align-items: center; gap: 9px;
+    padding: 11px 10px;
+    border-radius: 11px;
+    background: var(--card2);
+    border: 2px solid transparent;
+    color: var(--text);
+    font-size: 13px; font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+    line-height: 1.25;
+  }
+  .opt-btn .chk {
+    width: 18px; height: 18px; border-radius: 5px;
+    border: 2px solid var(--muted);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; flex-shrink: 0;
+  }
+  .opt-btn.selected {
+    border-color: var(--accent2);
+    background: rgba(8,217,214,0.16);
+  }
+  .opt-btn.selected .chk {
+    background: var(--accent2);
+    border-color: var(--accent2);
+    color: #051619;
+  }
+
+  /* RESULT SCREEN */
+  .reveal-card {
+    background: linear-gradient(135deg, #211838, #141428);
+    border: 1px solid rgba(255,46,99,0.35);
+    border-radius: var(--radius);
+    padding: 16px;
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  .reveal-title { font-size: 22px; font-weight: 900; margin: 2px 0; }
+  .reveal-artist { font-size: 16px; font-weight: 700; color: var(--accent2); margin-bottom: 8px; }
+  .reveal-meta {
+    display: inline-flex; gap: 8px; flex-wrap: wrap; justify-content: center;
+  }
+  .meta-tag {
+    padding: 4px 10px; border-radius: 999px;
+    background: rgba(255,255,255,0.08);
+    font-size: 12px; font-weight: 700;
+  }
+  .points-earned {
+    font-size: 32px; font-weight: 900;
+    margin: 12px 0 4px 0;
+    color: var(--green);
+  }
+  .result-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 12px;
+    border-radius: 11px;
+    background: var(--card2);
+    margin-bottom: 7px;
+    font-size: 13px;
+  }
+  .result-row.ok { border-left: 4px solid var(--green); }
+  .result-row.ko { border-left: 4px solid var(--red); }
+  .result-row .r-ans { color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+  .keep-playing-card {
+    background: rgba(8,217,214,0.08);
+    border: 1px solid rgba(8,217,214,0.3);
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 14px;
+  }
+  .kp-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 8px;
+  }
+  .kp-btn {
+    padding: 8px 14px; border-radius: 999px;
+    border: none;
+    background: var(--accent2); color: #051619;
+    font-weight: 800; font-size: 13px; cursor: pointer;
+    white-space: nowrap;
+  }
+
+  /* PODIUM SCREEN */
+  .winner-banner {
+    text-align: center;
+    padding: 24px 16px;
+    background: linear-gradient(135deg, rgba(255,46,99,0.22), rgba(8,217,214,0.16));
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 20px;
+    margin-bottom: 16px;
+  }
+  .trophy { font-size: 52px; margin-bottom: 6px; }
+  .rank-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    margin-bottom: 8px;
+  }
+  .rank-num { font-size: 20px; font-weight: 900; width: 28px; text-align: center; }
+  .rank-pts { font-size: 20px; font-weight: 900; color: var(--accent2); }
+
+  /* BLITZ / RELAMPAGO */
+  .mode-card-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .mode-card {
+    background: var(--card2);
+    border: 2px solid transparent;
+    border-radius: 12px;
+    padding: 11px 10px;
+    cursor: pointer;
+    text-align: left;
+  }
+  .mode-card.selected {
+    border-color: var(--accent);
+    background: rgba(255,46,99,0.14);
+  }
+  .mode-card.blitz.selected {
+    border-color: var(--amber);
+    background: rgba(245,158,11,0.15);
+  }
+  .mode-card .m-title { font-size: 14px; font-weight: 800; margin-top: 3px; }
+  .mode-card .m-desc { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
+
+  .blitz-banner {
+    background: linear-gradient(135deg, rgba(245,158,11,0.22), rgba(255,46,99,0.18));
+    border: 1px solid rgba(245,158,11,0.45);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .blitz-score-pill {
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(245,158,11,0.18);
+    border: 1px solid rgba(245,158,11,0.45);
+    color: #FCD34D;
+    font-size: 13px;
+    font-weight: 900;
+  }
+  .blitz-feedback {
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 11px;
+    font-size: 13px;
+    font-weight: 800;
+    margin-bottom: 10px;
+    padding: 6px 10px;
+    transition: all 0.15s;
+    background: rgba(255,255,255,0.04);
+    color: var(--muted);
+  }
+  .blitz-feedback.ok {
+    background: rgba(34,197,94,0.2);
+    border: 1px solid rgba(34,197,94,0.5);
+    color: #86EFAC;
+  }
+  .blitz-feedback.ko {
+    background: rgba(239,68,68,0.2);
+    border: 1px solid rgba(239,68,68,0.5);
+    color: #FCA5A5;
+  }
+  .opt-btn.flash-ok {
+    border-color: var(--green) !important;
+    background: rgba(34,197,94,0.25) !important;
+  }
+  .opt-btn.flash-ko {
+    border-color: var(--red) !important;
+    background: rgba(239,68,68,0.25) !important;
+  }
+  .blitz-log-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 9px 11px;
+    border-radius: 10px;
+    background: var(--card2);
+    margin-bottom: 6px;
+    font-size: 12px;
+  }
+  .blitz-log-row.ok { border-left: 3px solid var(--green); }
+  .blitz-log-row.ko { border-left: 3px solid var(--red); }
+
+  /* YTM SEARCH OVERLAY MODAL (never shifts the layout!) */
+  .ytm-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(6, 6, 16, 0.92);
+    z-index: 60;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .ytm-modal-backdrop.open { display: flex; }
+  .ytm-modal-panel {
+    width: 100%;
+    max-width: 820px;
+    max-height: 88vh;
+    background: #131328;
+    border: 2px solid rgba(8,217,214,0.45);
+    border-radius: 16px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+  }
+  .ytm-modal-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 10px;
+  }
+  .ytm-modal-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    overflow-y: auto;
+    padding: 4px;
+  }
+  body.tv-mode .ytm-modal-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ytm-drop-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 10px;
+    border-radius: 11px;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .ytm-drop-item:active { background: rgba(8,217,214,0.14); }
+  .ytm-drop-thumb {
+    width: 40px; height: 40px; border-radius: 8px;
+    object-fit: cover; background: var(--card);
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .ytm-tag {
+    display: inline-block;
+    padding: 2px 7px; border-radius: 999px;
+    font-size: 10px; font-weight: 800; text-transform: uppercase;
+    margin-right: 4px;
+  }
+  .ytm-tag.artist { background: rgba(8,217,214,0.18); color: var(--accent2); }
+  .ytm-tag.playlist { background: rgba(255,46,99,0.2); color: #FF7B9C; }
+  .ytm-tag.query { background: rgba(139,92,246,0.22); color: #C4B5FD; }
+  .selected-source-box {
+    margin-top: 8px;
+    padding: 9px 11px;
+    border-radius: 11px;
+    background: rgba(34,197,94,0.1);
+    border: 1px solid rgba(34,197,94,0.38);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+
+  /* Header actions */
+  .header-actions {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end;
+  }
+  .tv-pill {
+    display: flex; align-items: center; gap: 5px;
+    padding: 7px 11px; border-radius: 999px;
+    font-size: 12px; font-weight: 700;
+    border: 1px solid var(--border);
+    background: var(--card2); color: var(--text);
+    cursor: pointer; white-space: nowrap;
+  }
+  .tv-pill.active {
+    border-color: rgba(8,217,214,0.65);
+    background: rgba(8,217,214,0.18);
+    color: var(--accent2);
+  }
+
+  /* ==================== LANDSCAPE / FIRE TV ZERO-SCROLL 16:9 LAYOUT ==================== */
+  .tv-grid-menu, .tv-grid-play, .tv-grid-result, .tv-grid-blitz {
+    display: block;
+  }
+  .tv-inline-cta { display: none; }
+
+  @media (orientation: landscape) and (min-width: 640px) {
+    body.tv-mode {
+      overflow: hidden;
+      height: 100vh;
+    }
+    body.tv-mode .screen {
+      max-width: 100%;
+      height: 100vh;
+      overflow: hidden;
+      padding: 10px 18px 10px 18px;
+      display: none;
+      flex-direction: column;
+    }
+    body.tv-mode .screen.active { display: flex; }
+    body.tv-mode .sticky-cta { display: none !important; }
+    body.tv-mode .tv-inline-cta { display: block; margin-top: 8px; }
+
+    body.tv-mode .app-header { margin-bottom: 8px; }
+    body.tv-mode .brand-logo { width: 32px; height: 32px; font-size: 16px; }
+    body.tv-mode .brand h1 { font-size: 18px; }
+    body.tv-mode .brand small { font-size: 10px; }
+    body.tv-mode .card { padding: 10px; margin-bottom: 8px; border-radius: 12px; }
+    body.tv-mode .section-title { font-size: 11px; margin-bottom: 6px; }
+
+    /* 3-COLUMN ZERO-SCROLL TV MENU */
+    body.tv-mode .tv-grid-menu {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1.05fr 1.15fr;
+      gap: 10px;
+      align-items: stretch;
+    }
+    body.tv-mode .tv-col {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    body.tv-mode .tv-players-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    body.tv-mode #players-list {
+      flex: 1;
+      overflow-y: auto;
+      min-height: 0;
+    }
+    body.tv-mode .player-row { padding: 7px 8px; margin-bottom: 6px; }
+    body.tv-mode .player-top { margin-bottom: 5px; gap: 7px; }
+    body.tv-mode .player-avatar { width: 26px; height: 26px; font-size: 12px; }
+    body.tv-mode .player-input { padding: 5px 8px; font-size: 13px; }
+    body.tv-mode .color-palette { padding-left: 33px; gap: 5px; }
+    body.tv-mode .color-swatch { width: 18px; height: 18px; }
+    body.tv-mode .counter-row { margin-bottom: 6px; }
+    body.tv-mode .round-btn { width: 28px; height: 28px; font-size: 16px; }
+    body.tv-mode .counter-val { font-size: 16px; }
+    body.tv-mode .mode-card { padding: 8px; }
+    body.tv-mode .mode-card .m-title { font-size: 12px; }
+    body.tv-mode .mode-card .m-desc { font-size: 10px; }
+    body.tv-mode .pill-opt { padding: 7px 4px; font-size: 12px; }
+    body.tv-mode .cat-check { padding: 7px 8px; font-size: 12px; }
+    body.tv-mode .chip { padding: 4px 8px; font-size: 11px; }
+    body.tv-mode .text-input { padding: 7px 9px; font-size: 13px; }
+    body.tv-mode .small-btn { padding: 7px 10px; font-size: 12px; }
+    body.tv-mode .primary-btn { padding: 12px 14px; font-size: 15px; }
+
+    /* ZERO-SCROLL TV PLAY SCREEN (ALL 4 CATEGORIES FIT ON SCREEN!) */
+    body.tv-mode .play-top-bar { margin-bottom: 8px; }
+    body.tv-mode .player-badge { font-size: 14px; padding: 4px 12px 4px 5px; }
+    body.tv-mode .tv-grid-play {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 0.68fr 1.52fr;
+      gap: 12px;
+      align-items: start;
+    }
+    body.tv-mode .audio-card { padding: 12px; margin-bottom: 8px; }
+    body.tv-mode .timer-num { font-size: 32px; }
+    body.tv-mode #quiz-questions-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      align-content: start;
+    }
+    body.tv-mode .q-block { padding: 8px 9px; margin-bottom: 0; border-radius: 11px; }
+    body.tv-mode .q-head { font-size: 12px; margin-bottom: 6px; }
+    body.tv-mode .opt-grid { gap: 6px; }
+    body.tv-mode .opt-btn {
+      padding: 8px 8px;
+      font-size: 12px;
+      line-height: 1.15;
+      border-radius: 9px;
+      gap: 6px;
+    }
+    body.tv-mode .opt-btn .chk { width: 15px; height: 15px; font-size: 10px; }
+
+    /* ZERO-SCROLL TV BLITZ SCREEN */
+    body.tv-mode .tv-grid-blitz {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 0.85fr 1.25fr;
+      gap: 14px;
+      align-items: center;
+    }
+    body.tv-mode #blitz-question-container .q-block { padding: 14px; }
+    body.tv-mode #blitz-question-container .q-head { font-size: 16px; margin-bottom: 10px; }
+    body.tv-mode #blitz-question-container .opt-btn { padding: 14px 12px; font-size: 15px; }
+
+    /* ZERO-SCROLL TV RESULT & BLITZ SUMMARY SCREENS */
+    body.tv-mode .tv-grid-result {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    body.tv-mode #bsum-log {
+      max-height: calc(100vh - 70px);
+      overflow-y: auto;
+      margin-bottom: 0 !important;
+    }
+    body.tv-mode .reveal-card { padding: 12px; margin-bottom: 8px; }
+    body.tv-mode .reveal-title { font-size: 22px; }
+    body.tv-mode .reveal-artist { font-size: 16px; margin-bottom: 6px; }
+    body.tv-mode .points-earned { font-size: 28px; margin: 6px 0 2px 0; }
+    body.tv-mode .keep-playing-card { padding: 10px; margin-bottom: 8px; }
+    body.tv-mode .result-row { padding: 8px 10px; font-size: 13px; margin-bottom: 6px; }
+
+    /* READY / TIEBREAKER / PODIUM */
+    body.tv-mode .ready-box {
+      max-width: 680px;
+      width: 100%;
+      margin: auto;
+      padding: 18px 24px;
+    }
+    body.tv-mode .big-avatar { width: 64px; height: 64px; font-size: 28px; margin-bottom: 8px; }
+    body.tv-mode .ready-player-name { font-size: 30px; }
+    body.tv-mode .ready-sub { font-size: 14px; margin-bottom: 14px; }
+  }
+
+  /* FIRE TV / D-PAD FOCUS RING (lightweight for low-RAM TV GPUs) */
+  .tv-focused {
+    outline: 3px solid #08D9D6 !important;
+    outline-offset: 2px !important;
+    z-index: 5;
+    position: relative;
+  }
+  body.tv-mode .screen { animation: none !important; }
+  body.tv-mode .primary-btn, body.tv-mode .brand-logo, body.tv-mode .big-avatar {
+    box-shadow: none !important;
+  }
+  body.tv-mode .progress-fill { transition: none !important; }
+  /* PC / DESKTOP RESPONSIVE POLISH */
+  @media (min-width: 900px) {
+    .screen { max-width: 1120px; padding: 24px 28px 96px 28px; }
+    .tv-grid-menu {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.15fr;
+      gap: 18px;
+      align-items: start;
+    }
+    .tv-grid-play {
+      display: grid;
+      grid-template-columns: 0.72fr 1.45fr;
+      gap: 20px;
+      align-items: start;
+    }
+    #quiz-questions-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .tv-grid-blitz, .tv-grid-result {
+      display: grid;
+      grid-template-columns: 0.9fr 1.15fr;
+      gap: 20px;
+      align-items: start;
+    }
+    .ytm-modal-grid { grid-template-columns: 1fr 1fr; }
+    .sticky-cta { display: none; }
+    .tv-inline-cta { display: block; margin-top: 12px; }
+    .opt-btn:hover, .pill-opt:hover, .mode-card:hover, .cat-check:hover, .chip:hover, .ytm-drop-item:hover {
+      border-color: rgba(8,217,214,0.55);
+      background: rgba(8,217,214,0.1);
+    }
+  }
+</style>
+</head>
+<body class="auto-tv">
+
+<!-- ==================== SCREEN 1: MENU ==================== -->
+<div id="screen-menu" class="screen active">
+  <div class="app-header">
+    <div class="brand">
+      <div class="brand-logo">🎵</div>
+      <div>
+        <h1>MusicQuiz</h1>
+        <small>YouTube Music Edition</small>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="ytm-pill connected" style="cursor:default;">
+        <span class="dot"></span>
+        <span>Web • Audio Instantáneo</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="tv-grid-menu">
+    <!-- COLUMN 1: Mode + Duration/Rounds + Categories -->
+    <div class="tv-col">
+      <div class="card">
+        <div class="section-title"><span>🎮 Modo de juego</span></div>
+        <div class="mode-card-grid">
+          <div id="mode-classic" class="mode-card selected" onclick="selectGameMode('classic')">
+            <div style="font-size:18px;">🎵</div>
+            <div class="m-title">Modo Clásico</div>
+            <div class="m-desc">Por turnos y desempate relámpago</div>
+          </div>
+          <div id="mode-blitz" class="mode-card blitz" onclick="selectGameMode('blitz')">
+            <div style="font-size:18px;">⚡</div>
+            <div class="m-title">Modo Relámpago</div>
+            <div class="m-desc">30s, 1 categoría al azar, salto auto</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="classic-settings-card">
+        <div class="section-title"><span>⏱️ Duración por canción</span></div>
+        <div class="pill-row" id="duration-pills">
+          <div class="pill-opt selected" data-val="30" onclick="selectDuration(30)">30 seg</div>
+          <div class="pill-opt" data-val="60" onclick="selectDuration(60)">60 seg</div>
+          <div class="pill-opt" data-val="0" onclick="selectDuration(0)">Completa</div>
+        </div>
+
+        <div class="section-title" style="margin-top:10px;"><span>🔁 Canciones por jugador</span></div>
+        <div class="pill-row four" id="rounds-pills">
+          <div class="pill-opt selected" data-val="3" onclick="selectRounds(3)">3</div>
+          <div class="pill-opt" data-val="5" onclick="selectRounds(5)">5</div>
+          <div class="pill-opt" data-val="8" onclick="selectRounds(8)">8</div>
+          <div class="pill-opt" data-val="10" onclick="selectRounds(10)">10</div>
+        </div>
+      </div>
+
+      <div class="blitz-banner" id="blitz-info-card" style="display:none;">
+        <div style="font-size:13px;font-weight:900;color:#FCD34D;margin-bottom:3px;">⚡ Modo Relámpago</div>
+        <div style="font-size:11px;color:var(--text);line-height:1.35;">
+          <b>30s reales de música</b> por jugador, <b>1 categoría aleatoria</b> por canción y salto automático.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>✅ Casillas a acertar</span>
+          <span style="color:var(--green);">+1 pt c/u</span>
+        </div>
+        <div class="cat-checks" id="cat-checks">
+          <div class="cat-check selected" data-cat="title" onclick="toggleCategory('title')">
+            <span class="chk-box cat-box">✓</span><span>🎵 Título</span>
+          </div>
+          <div class="cat-check selected" data-cat="artist" onclick="toggleCategory('artist')">
+            <span class="chk-box cat-box">✓</span><span>🎤 Artista</span>
+          </div>
+          <div class="cat-check selected" data-cat="year" onclick="toggleCategory('year')">
+            <span class="chk-box cat-box">✓</span><span>📅 Año</span>
+          </div>
+          <div class="cat-check selected" data-cat="type" onclick="toggleCategory('type')">
+            <span class="chk-box cat-box">✓</span><span>👥 Grupo / Collab</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COLUMN 2: Players -->
+    <div class="tv-col">
+      <div class="card tv-players-card">
+        <div class="section-title">
+          <span>👥 Jugadores</span>
+          <span id="players-count-label">2 jugadores</span>
+        </div>
+        <div class="counter-row">
+          <span style="font-size:13px;font-weight:600;">Número</span>
+          <div class="counter-controls">
+            <button class="round-btn" onclick="changePlayerCount(-1)">−</button>
+            <span id="player-count-val" class="counter-val">2</span>
+            <button class="round-btn" onclick="changePlayerCount(1)">+</button>
+          </div>
+        </div>
+        <div id="players-list"></div>
+      </div>
+    </div>
+
+    <!-- COLUMN 3: YouTube Music Search + Start CTA -->
+    <div class="tv-col">
+      <div class="card" style="flex:1;display:flex;flex-direction:column;">
+        <div class="section-title"><span>🔎 Playlist o Artista en YT Music</span></div>
+        <div class="artist-input-row">
+          <input id="ytm-search-input" class="text-input" type="text"
+                 placeholder="Ej: Navidad, Linkin Park..."
+                 onkeydown="if(event.key==='Enter') runYtmSearch()" />
+          <button class="small-btn" onclick="runYtmSearch()">Buscar</button>
+        </div>
+        <div id="quick-searches" class="chips-wrap"></div>
+        <div id="ytm-search-status" class="artist-status">Busca cualquier playlist o artista en YouTube Music</div>
+
+        <div id="selected-source-box" class="selected-source-box">
+          <div style="min-width:0;">
+            <div id="selected-source-title" style="font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🎲 Mix Total (Catálogo integrado)</div>
+            <div id="selected-source-sub" style="font-size:11px;color:var(--muted);">116 canciones listas</div>
+          </div>
+          <button class="chip" onclick="resetToDefaultMix()" style="font-size:11px;">Mix</button>
+        </div>
+
+        <div class="tv-inline-cta" style="margin-top:auto;padding-top:10px;">
+          <button id="start-game-btn-tv" class="primary-btn" onclick="startGame()">▶ ¡EMPEZAR PARTIDA!</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sticky-cta">
+    <div class="sticky-cta-inner">
+      <button id="start-game-btn" class="primary-btn" onclick="startGame()">▶ ¡EMPEZAR PARTIDA!</button>
+    </div>
+  </div>
+</div>
+
+<!-- YTM RESULTS OVERLAY MODAL (never shifts the menu layout!) -->
+<div id="ytm-modal" class="ytm-modal-backdrop">
+  <div class="ytm-modal-panel">
+    <div class="ytm-modal-head">
+      <div id="ytm-modal-title" style="font-size:15px;font-weight:900;">Resultados en YouTube Music</div>
+      <button class="small-btn" style="background:var(--card2);color:#fff;" onclick="closeYtmModal()">✕ Cerrar</button>
+    </div>
+    <div id="ytm-dropdown" class="ytm-modal-grid"></div>
+  </div>
+</div>
+
+<!-- ==================== SCREEN 2: READY ==================== -->
+<div id="screen-ready" class="screen">
+  <div class="play-top-bar">
+    <span id="ready-round-pill" class="round-pill">Ronda 1 / 3</span>
+    <button class="quit-x" onclick="confirmQuit()">✕</button>
+  </div>
+
+  <div class="card ready-box">
+    <div id="ready-avatar" class="big-avatar">J1</div>
+    <div class="ready-turn-label">Turno de</div>
+    <div id="ready-name" class="ready-player-name">Jugador 1</div>
+    <div id="ready-sub" class="ready-sub">Pasa el móvil a este jugador.<br/>La canción empezará cuando pulse <b>¡LISTO!</b></div>
+    <div id="ready-scoreboard" class="scoreboard-mini"></div>
+    <button id="ready-start-btn" class="primary-btn" onclick="beginTurn()">▶ ¡LISTO! Empezar canción</button>
+  </div>
+</div>
+
+<!-- ==================== SCREEN 2B: TIEBREAKER INTRO ==================== -->
+<div id="screen-tiebreaker" class="screen">
+  <div class="card ready-box">
+    <div style="font-size:52px;margin-bottom:6px;">⚡</div>
+    <div class="ready-turn-label" style="color:#FCD34D;">¡EMPATE EN EL PRIMER PUESTO!</div>
+    <div class="ready-player-name" style="color:#fff;">Ronda Relámpago</div>
+    <div id="tie-desc" class="ready-sub">
+      Cada jugador empatado tendrá <b>30 segundos</b> para acertar tantas canciones como pueda.<br/>
+      1 categoría aleatoria por canción y salto automático al responder.
+    </div>
+    <div id="tie-players-chips" class="scoreboard-mini"></div>
+    <button class="primary-btn" style="background:linear-gradient(135deg,#F59E0B,#FF2E63);" onclick="startTiebreakerTurns()">
+      ⚡ ¡Empezar Ronda Relámpago!
+    </button>
+  </div>
+</div>
+
+<!-- ==================== SCREEN 3B: BLITZ PLAY ==================== -->
+<div id="screen-blitz" class="screen">
+  <div class="play-top-bar">
+    <div id="blitz-player-badge" class="player-badge">
+      <span id="blitz-mini-av" class="mini-av">J</span>
+      <span id="blitz-player-name">Jugador 1</span>
+    </div>
+    <span id="blitz-score-pill" class="blitz-score-pill">⚡ 0 aciertos</span>
+    <button class="quit-x" onclick="confirmQuit()">✕</button>
+  </div>
+
+  <div class="tv-grid-blitz">
+    <div>
+      <div class="audio-card" style="border-color:rgba(245,158,11,0.4);">
+        <div class="audio-row">
+          <div id="blitz-eq" class="eq-wrap">
+            <div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div>
+            <div class="eq-bar"></div><div class="eq-bar"></div>
+          </div>
+          <div class="audio-status-text">
+            <span id="blitz-audio-title">Cargando canción...</span>
+            <small id="blitz-audio-sub">El reloj se pausa mientras carga la siguiente</small>
+          </div>
+          <div id="blitz-timer" class="timer-num" style="color:#FCD34D;">30s</div>
+        </div>
+        <div class="progress-track">
+          <div id="blitz-progress" class="progress-fill" style="background:linear-gradient(90deg,#F59E0B,#FF2E63);"></div>
+        </div>
+      </div>
+      <div id="blitz-feedback" class="blitz-feedback">⚡ Responde rápido — saltará automáticamente a la siguiente</div>
+    </div>
+
+    <div id="blitz-question-container"></div>
+  </div>
+</div>
+
+<!-- ==================== SCREEN 4B: BLITZ TURN SUMMARY ==================== -->
+<div id="screen-blitz-summary" class="screen">
+  <div class="tv-grid-result">
+    <div>
+      <div class="card ready-box" style="padding:18px 14px;">
+        <div id="bsum-avatar" class="big-avatar" style="width:68px;height:68px;font-size:28px;">J</div>
+        <div class="ready-turn-label" style="color:#FCD34D;">⚡ TIEMPO AGOTADO</div>
+        <div id="bsum-name" class="ready-player-name" style="font-size:24px;">Jugador 1</div>
+        <div id="bsum-score" class="points-earned" style="margin:6px 0;">6 aciertos</div>
+        <div id="bsum-sub" style="font-size:13px;color:var(--muted);margin-bottom:10px;">en 30 segundos</div>
+        <div class="tv-inline-cta">
+          <button id="bsum-next-btn-tv" class="primary-btn" onclick="goNextBlitzTurn()">Siguiente jugador →</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="bsum-log" style="margin-bottom:16px;"></div>
+  </div>
+
+  <div class="sticky-cta">
+    <div class="sticky-cta-inner">
+      <button id="bsum-next-btn" class="primary-btn" onclick="goNextBlitzTurn()">Siguiente jugador →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SCREEN 3: PLAY ==================== -->
+<div id="screen-play" class="screen">
+  <div class="play-top-bar">
+    <div id="play-player-badge" class="player-badge">
+      <span id="play-mini-av" class="mini-av">J</span>
+      <span id="play-player-name">Jugador 1</span>
+    </div>
+    <span id="play-round-pill" class="round-pill">Ronda 1/3</span>
+    <button class="quit-x" onclick="confirmQuit()">✕</button>
+  </div>
+
+  <div class="tv-grid-play">
+    <div>
+      <!-- Hidden-title audio bar -->
+      <div class="audio-card">
+        <div class="audio-row">
+          <div id="play-eq" class="eq-wrap">
+            <div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div>
+            <div class="eq-bar"></div><div class="eq-bar"></div>
+          </div>
+          <div class="audio-status-text">
+            <span id="audio-state-title">Cargando de YouTube Music...</span>
+            <small id="audio-state-sub">El tiempo empieza cuando suene la música</small>
+          </div>
+          <div id="play-timer" class="timer-num">30s</div>
+        </div>
+        <div class="progress-track">
+          <div id="play-progress" class="progress-fill"></div>
+        </div>
+      </div>
+      <div class="tv-inline-cta">
+        <button id="submit-answers-btn-tv" class="primary-btn" onclick="submitAnswers(false)">✓ Enviar respuestas</button>
+      </div>
+    </div>
+
+    <!-- Multi-answer checkbox blocks -->
+    <div id="quiz-questions-container"></div>
+  </div>
+
+  <div class="sticky-cta">
+    <div class="sticky-cta-inner">
+      <button id="submit-answers-btn" class="primary-btn" onclick="submitAnswers(false)">✓ Enviar respuestas</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SCREEN 4: TURN RESULT ==================== -->
+<div id="screen-result" class="screen">
+  <div class="play-top-bar">
+    <div id="res-player-badge" class="player-badge">
+      <span id="res-mini-av" class="mini-av">J</span>
+      <span id="res-player-name">Jugador 1</span>
+    </div>
+    <span id="res-total-pill" class="round-pill">Total: 0 pts</span>
+  </div>
+
+  <div class="tv-grid-result">
+    <div>
+      <div class="reveal-card">
+        <div style="font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;">La canción era</div>
+        <div id="res-song-title" class="reveal-title">Título</div>
+        <div id="res-song-artist" class="reveal-artist">Artista</div>
+        <div class="reveal-meta">
+          <span id="res-song-year" class="meta-tag">📅 2000</span>
+          <span id="res-song-type" class="meta-tag">👥 Grupo</span>
+        </div>
+        <div id="res-points-earned" class="points-earned">+3 puntos</div>
+      </div>
+
+      <!-- Song keeps playing! -->
+      <div class="keep-playing-card">
+        <div class="kp-row">
+          <div>
+            <div style="font-size:13px;font-weight:800;">🎶 La canción sigue sonando</div>
+            <div id="kp-time-label" style="font-size:11px;color:var(--muted);">Puedes escucharla entera antes de seguir</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button id="kp-toggle-btn" class="kp-btn" onclick="toggleResultPlayback()">⏸ Pausar</button>
+            <button class="kp-btn" style="background:var(--accent);color:#fff;" onclick="openCurrentInYtm()">▶ YT Music</button>
+          </div>
+        </div>
+        <div class="progress-track">
+          <div id="kp-progress" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="tv-inline-cta">
+        <button id="next-turn-btn-tv" class="primary-btn" onclick="goNextTurn()">Siguiente jugador →</button>
+      </div>
+    </div>
+
+    <div id="res-breakdown"></div>
+  </div>
+
+  <div class="sticky-cta">
+    <div class="sticky-cta-inner">
+      <button id="next-turn-btn" class="primary-btn" onclick="goNextTurn()">Siguiente jugador →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SCREEN 5: PODIUM ==================== -->
+<div id="screen-podium" class="screen">
+  <div class="winner-banner">
+    <div class="trophy">🏆</div>
+    <div style="font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:700;">Ganador de la partida</div>
+    <div id="podium-winner-name" style="font-size:28px;font-weight:900;margin:6px 0;">Jugador 1</div>
+    <div id="podium-winner-pts" style="font-size:16px;font-weight:800;color:var(--accent2);">12 puntos</div>
+  </div>
+
+  <div id="podium-list" style="margin-bottom:18px;"></div>
+
+  <button id="podium-tie-btn" class="primary-btn" style="display:none;margin-bottom:10px;background:linear-gradient(135deg,#F59E0B,#FF2E63);" onclick="triggerBlitzTiebreaker()">
+    ⚡ Desempate Relámpago (30s)
+  </button>
+  <button class="primary-btn" style="margin-bottom:10px;" onclick="restartSameSetup()">🔄 Jugar otra vez</button>
+  <button class="secondary-btn" onclick="backToMenu()">🏠 Volver al menú</button>
+</div>
+
+<script src="catalog.js"></script>
+<script>
+const PLAYER_COLORS = [
+  "#FF2E63", "#08D9D6", "#8B5CF6", "#F59E0B",
+  "#22C55E", "#3B82F6", "#EC4899", "#F97316"
+];
+
+const state = {
+  gameMode: "classic", // "classic" | "blitz"
+  players: [
+    { name: "Jugador 1", color: PLAYER_COLORS[0], score: 0, hits: 0, blitzScore: 0 },
+    { name: "Jugador 2", color: PLAYER_COLORS[1], score: 0, hits: 0, blitzScore: 0 }
+  ],
+  selectionMode: "mix", // "mix" | "ytm"
+  selectedSourceLabel: "🎲 Mix Total (Catálogo integrado)",
+  selectedYtmQuery: "",
+  ytmSearchResults: [],
+  customArtistSongs: [],
+  tvMode: false,
+  durationSec: 30, // 30, 60, or 0 (full)
+  roundsPerPlayer: 3,
+  categories: { title: true, artist: true, year: true, type: true },
+
+  // Runtime game state
+  screen: "menu",
+  activePool: [],
+  usedSongKeys: new Set(),
+  deck: [],
+  turnIndex: 0,
+  totalTurns: 0,
+  currentSong: null,
+  currentOptions: null,
+  selectedAnswers: {},
+  turnStartedAtAudioSec: null,
+  turnAudioStarted: false,
+  turnSubmitted: false,
+  resultPaused: false,
+  lastAudioTime: 0,
+  lastAudioDur: 0,
+
+  // Blitz / Tiebreaker runtime state
+  inBlitz: false,
+  isTiebreaker: false,
+  blitzPlayers: [],
+  blitzPlayerIdx: 0,
+  blitzDeck: [],
+  blitzDeckPos: 0,
+  blitzRemainingSec: 30,
+  blitzTimerHandle: null,
+  blitzAudioPlaying: false,
+  blitzLocked: false,
+  blitzCurrentCat: "title",
+  blitzCurrentCorrect: "",
+  blitzTurnScore: 0,
+  blitzTurnLog: []
+};
+
+function hasBridge() {
+  return typeof window.AndroidBridge !== "undefined";
+}
+
+// ==================== INIT ====================
+const QUICK_SEARCH_CHIPS = [
+  "Canciones de Navidad", "Linkin Park", "Éxitos 2000", "Pop Español",
+  "Reggaetón", "Queen", "Clásicos 80 y 90", "Coldplay"
+];
+
+function init() {
+  renderPlayersConfig();
+  renderQuickSearches();
+  updateYtmStatus();
+}
+
+// ==================== FIRE TV REMOTE (D-PAD) SPATIAL NAVIGATION ====================
+let tvFocusedEl = null;
+
+function getTvFocusables() {
+  const modal = document.getElementById("ytm-modal");
+  const root = (modal && modal.classList.contains("open"))
+    ? modal
+    : document.querySelector(".screen.active");
+  if (!root) return [];
+  const sel = "button, input, .mode-card, .pill-opt, .cat-check, .chip, .color-swatch, .ytm-drop-item";
+  return Array.from(root.querySelectorAll(sel)).filter(el => {
+    if (el.disabled) return false;
+    const style = window.getComputedStyle(el);
+    if (style.display === "none" || style.visibility === "hidden" || style.opacity === "0") return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 4 && r.height > 4;
+  });
+}
+
+function setTvFocus(el) {
+  if (tvFocusedEl) tvFocusedEl.classList.remove("tv-focused");
+  tvFocusedEl = el || null;
+  if (tvFocusedEl) {
+    tvFocusedEl.classList.add("tv-focused");
+    try {
+      tvFocusedEl.scrollIntoView({ behavior: "auto", block: "nearest", inline: "nearest" });
+    } catch (e) {}
+  }
+}
+
+function tvFocusFirst() {
+  const list = getTvFocusables();
+  if (!list.length) { setTvFocus(null); return; }
+  const preferred = list.find(el =>
+    el.id === "ready-start-btn" || el.id === "next-turn-btn-tv" || el.id === "next-turn-btn"
+    || el.id === "bsum-next-btn-tv" || el.id === "bsum-next-btn"
+    || el.classList.contains("ytm-drop-item") || el.classList.contains("opt-btn")
+  );
+  setTvFocus(preferred || list[0]);
+}
+
+window.onTvKey = function(key) {
+  if (key === "play_pause") {
+    if (state.screen === "result") toggleResultPlayback();
+    return;
+  }
+
+  const list = getTvFocusables();
+  if (!list.length) return;
+
+  if (!tvFocusedEl || !list.includes(tvFocusedEl)) {
+    tvFocusFirst();
+    return;
+  }
+
+  if (key === "ok") {
+    if (tvFocusedEl.tagName === "INPUT") {
+      if (hasBridge() && AndroidBridge.promptText) {
+        const fid = tvFocusedEl.id || tvFocusedEl.dataset.fieldId || "";
+        const label = fid === "ytm-search-input"
+          ? "Buscar playlist o artista en YT Music"
+          : (tvFocusedEl.placeholder || "Escribir texto");
+        AndroidBridge.promptText(label, tvFocusedEl.value || "", fid);
+      } else {
+        tvFocusedEl.focus();
+        tvFocusedEl.click();
+      }
+    } else {
+      tvFocusedEl.click();
+      setTimeout(() => {
+        const refreshed = getTvFocusables();
+        if (tvFocusedEl && !refreshed.includes(tvFocusedEl)) {
+          tvFocusFirst();
+        }
+      }, 60);
+    }
+    return;
+  }
+
+  // Spatial nearest-neighbor search in the pressed direction
+  const cur = tvFocusedEl.getBoundingClientRect();
+  const cx = cur.left + cur.width / 2;
+  const cy = cur.top + cur.height / 2;
+
+  let best = null;
+  let bestScore = Infinity;
+
+  for (const el of list) {
+    if (el === tvFocusedEl) continue;
+    const r = el.getBoundingClientRect();
+    const nx = r.left + r.width / 2;
+    const ny = r.top + r.height / 2;
+    const dx = nx - cx;
+    const dy = ny - cy;
+
+    let valid = false;
+    let primary = 0;
+    let secondary = 0;
+    if (key === "up" && dy < -8) { valid = true; primary = -dy; secondary = Math.abs(dx); }
+    if (key === "down" && dy > 8) { valid = true; primary = dy; secondary = Math.abs(dx); }
+    if (key === "left" && dx < -8) { valid = true; primary = -dx; secondary = Math.abs(dy); }
+    if (key === "right" && dx > 8) { valid = true; primary = dx; secondary = Math.abs(dy); }
+
+    if (valid) {
+      const score = primary + secondary * 2.4;
+      if (score < bestScore) {
+        bestScore = score;
+        best = el;
+      }
+    }
+  }
+
+  if (best) {
+    setTvFocus(best);
+  }
+};
+
+function toggleTvMode() {
+  state.tvMode = !state.tvMode;
+  document.body.classList.toggle("tv-mode", state.tvMode);
+  const btn = document.getElementById("tv-mode-btn");
+  btn.classList.toggle("active", state.tvMode);
+  btn.textContent = state.tvMode ? "📺 TV ON" : "📺 Modo TV";
+  document.getElementById("cast-btn").style.display = state.tvMode ? "flex" : "none";
+  if (hasBridge()) AndroidBridge.setTvMode(state.tvMode);
+}
+
+function openCastSettings() {
+  if (hasBridge()) AndroidBridge.openCastSettings();
+}
+
+function updateYtmStatus() {
+  if (!hasBridge()) return;
+  try {
+    const ok = AndroidBridge.checkYtmLogin();
+    onYtmLoginStatus(ok);
+  } catch (e) {}
+}
+
+window.onYtmLoginStatus = function(loggedIn) {
+  const pill = document.getElementById("ytm-status-btn");
+  const txt = document.getElementById("ytm-status-text");
+  if (loggedIn) {
+    pill.classList.add("connected");
+    txt.textContent = "YT Music ✓";
+  } else {
+    pill.classList.remove("connected");
+    txt.textContent = "Conectar YT Music";
+  }
+};
+
+function openYtmLogin() {
+  if (hasBridge()) AndroidBridge.openYtmLogin();
+}
+
+function selectGameMode(mode) {
+  state.gameMode = mode;
+  document.getElementById("mode-classic").classList.toggle("selected", mode === "classic");
+  document.getElementById("mode-blitz").classList.toggle("selected", mode === "blitz");
+  document.getElementById("classic-settings-card").style.display = mode === "classic" ? "block" : "none";
+  document.getElementById("blitz-info-card").style.display = mode === "blitz" ? "block" : "none";
+  const lbl = mode === "blitz" ? "⚡ ¡EMPEZAR MODO RELÁMPAGO!" : "▶ ¡EMPEZAR PARTIDA!";
+  document.getElementById("start-game-btn").textContent = lbl;
+  const tvBtn = document.getElementById("start-game-btn-tv");
+  if (tvBtn) tvBtn.textContent = lbl;
+}
+
+const KNOWN_SOLO_EXCEPTIONS = new Set([
+  "the weeknd", "el canto", "elvis presley", "elvis", "the kid laroi", "la rosalía"
+]);
+
+const KNOWN_GROUPS = new Set([
+  "backstreet boys", "nsync", "*nsync", "spice girls", "one direction", "bts", "blackpink",
+  "queen", "coldplay", "linkin park", "estopa", "imagine dragons", "maroon 5", "abba",
+  "the beatles", "beatles", "the rolling stones", "rolling stones", "u2", "green day",
+  "red hot chili peppers", "nirvana", "metallica", "ac/dc", "guns n' roses", "bon jovi",
+  "arctic monkeys", "the killers", "oasis", "daft punk", "black eyed peas", "the black eyed peas",
+  "la oreja de van gogh", "el canto del loco", "fito & fitipaldis", "fito y fitipaldis",
+  "hombres g", "mecano", "amaral", "pereza", "jarabe de palo", "soda stereo", "maná", "mana",
+  "morat", "reik", "camila", "aventura", "cnco", "destiny's child", "fifth harmony", "little mix",
+  "westlife", "take that", "boyz ii men", "toto", "a-ha", "eurythmics", "r.e.m.", "the police",
+  "the cranberries", "evanescence", "snow patrol", "eagles", "pink floyd", "the white stripes",
+  "outkast", "onerepublic", "swedish house mafia", "major lazer", "the chainsmokers", "eiffel 65",
+  "wisin & yandel", "zion & lennox", "calle 13", "blink-182", "fall out boy", "my chemical romance",
+  "paramore", "muse", "foo fighters", "radiohead", "depeche mode", "pet shop boys", "wham!",
+  "roxette", "ace of base", "aqua", "vengaboys", "los del río", "los del rio", "gipsy kings",
+  "camela", "mago de oz", "extremoduro", "platero y tú", "héroes del silencio", "heroes del silencio",
+  "duncan dhu", "la fuga", "marea", "vetusta morla", "taburete", "dvicio", "tlc", "s club 7",
+  "blue", "all saints", "sugababes", "atomic kitten", "gorillaz", "clean bandit", "twenty one pilots",
+  "fall out boy", "panic! at the disco", "weezer", "the offspring", "sum 41", "nickelback",
+  "system of a down", "slipknot", "rammstein", "scorpions", "aerosmith", "kiss", "led zeppelin",
+  "deep purple", "fleetwood mac", "dire straits", "the cure", "the smiths", "blur", "pulp",
+  "m83", "mgmt", "tame impala", "foster the people", "bastille", "kodaline", "the script",
+  "the fray", "matchbox twenty", "goo goo dolls", "3 doors down", "creed", "pearl jam",
+  "soundgarden", "alice in chains", "foo fighters", "kings of leon", "the strokes", "interpol",
+  "las ketchup", "ella baila sola", "la unión", "la union", "nach pop", "radio futura",
+  "el sueño de morfeo", "nena daconte", "la quinta estación", "la 5a estación", "pignoise",
+  "despistaos", "celtas cortos", "fórmula v", "los secretos", "los rodríguez", "tequila",
+  "barricada", "ska-p", "boikot", "la raíz", "zoo", "love of lesbian", "supersubmarina",
+  "lori meyers", "izal", "ardé bogotá", "arde bogota", "carolina durante"
+]);
+
+function songIsGroup(song) {
+  if (!song) return false;
+  if (song.isGroup) return true;
+  const a = (song.artist || "").toLowerCase().trim();
+  const t = (song.title || "").toLowerCase().trim();
+  if (KNOWN_SOLO_EXCEPTIONS.has(a)) return false;
+  if (KNOWN_GROUPS.has(a)) return true;
+  // Check if any known group name matches catalog
+  const catMatch = window.SONG_CATALOG.find(s => s.artist.toLowerCase() === a);
+  if (catMatch) return !!catMatch.isGroup;
+  // Collaborations (2+ artists) always count as Group!
+  const collabMarkers = ["feat.", "feat ", "ft.", "ft ", "featuring", " & ", ", ", " x ", " y ", " with ", "(con "];
+  if (collabMarkers.some(m => a.includes(m) || t.includes(m))) return true;
+  // Band name prefixes (excluding known soloists above)
+  if (a.startsWith("the ") || a.startsWith("los ") || a.startsWith("las ")) return true;
+  return false;
+}
+
+// ==================== MENU CONFIG ====================
+function changePlayerCount(delta) {
+  const next = Math.max(1, Math.min(8, state.players.length + delta));
+  while (state.players.length < next) {
+    const idx = state.players.length;
+    state.players.push({
+      name: "Jugador " + (idx + 1),
+      color: PLAYER_COLORS[idx % PLAYER_COLORS.length],
+      score: 0, hits: 0
+    });
+  }
+  while (state.players.length > next) state.players.pop();
+  renderPlayersConfig();
+}
+
+window.onNativePromptResult = function(fieldId, val) {
+  if (fieldId === "ytm-search-input") {
+    const el = document.getElementById("ytm-search-input");
+    if (el) el.value = val;
+    if (val && val.trim()) runYtmSearch();
+    return;
+  }
+  if (fieldId && fieldId.startsWith("player-name-")) {
+    const idx = parseInt(fieldId.replace("player-name-", ""), 10);
+    if (!isNaN(idx) && state.players[idx]) {
+      updatePlayerName(idx, val);
+      const inp = document.getElementById(fieldId);
+      if (inp) inp.value = val;
+    }
+  }
+};
+
+function renderPlayersConfig() {
+  document.getElementById("player-count-val").textContent = state.players.length;
+  document.getElementById("players-count-label").textContent =
+    state.players.length === 1 ? "1 jugador" : state.players.length + " jugadores";
+
+  const container = document.getElementById("players-list");
+  container.innerHTML = "";
+  state.players.forEach((p, idx) => {
+    const row = document.createElement("div");
+    row.className = "player-row";
+    const initial = (p.name.trim()[0] || (idx + 1)).toString().toUpperCase();
+    row.innerHTML = `
+      <div class="player-top">
+        <div class="player-avatar" id="av-${idx}" style="background:${p.color}">${initial}</div>
+        <input id="player-name-${idx}" class="player-input" type="text" value="${escapeHtml(p.name)}" maxlength="18"
+          oninput="updatePlayerName(${idx}, this.value)" placeholder="Nombre jugador ${idx+1}" />
+      </div>
+      <div class="color-palette">
+        ${PLAYER_COLORS.map(c => `
+          <div class="color-swatch ${p.color === c ? 'selected' : ''}"
+               style="background:${c}" onclick="updatePlayerColor(${idx}, '${c}')"></div>
+        `).join("")}
+      </div>
+    `;
+    container.appendChild(row);
+  });
+}
+
+function updatePlayerName(idx, val) {
+  state.players[idx].name = val;
+  const av = document.getElementById("av-" + idx);
+  if (av) av.textContent = (val.trim()[0] || (idx + 1)).toString().toUpperCase();
+}
+
+function updatePlayerColor(idx, color) {
+  state.players[idx].color = color;
+  renderPlayersConfig();
+}
+
+function renderQuickSearches() {
+  const wrap = document.getElementById("quick-searches");
+  if (!wrap) return;
+  wrap.innerHTML = QUICK_SEARCH_CHIPS.map(q => `
+    <span class="chip ${state.selectedYtmQuery.toLowerCase() === q.toLowerCase() ? 'selected' : ''}"
+          onclick="pickQuickSearch('${escapeJs(q)}')">${escapeHtml(q)}</span>
+  `).join("");
+}
+
+function pickQuickSearch(q) {
+  document.getElementById("ytm-search-input").value = q;
+  runYtmSearch();
+}
+
+function openYtmModal(titleText) {
+  const m = document.getElementById("ytm-modal");
+  if (titleText) document.getElementById("ytm-modal-title").textContent = titleText;
+  m.classList.add("open");
+  if (state.tvMode) setTimeout(() => tvFocusFirst(), 60);
+}
+
+function closeYtmModal() {
+  const m = document.getElementById("ytm-modal");
+  m.classList.remove("open");
+  if (state.tvMode) setTimeout(() => tvFocusFirst(), 60);
+}
+
+function syncCategoryChecksUI() {
+  ["title", "artist", "year", "type"].forEach(cat => {
+    const el = document.querySelector(`#cat-checks .cat-check[data-cat="${cat}"]`);
+    if (el) {
+      el.classList.toggle("selected", !!state.categories[cat]);
+      el.querySelector(".cat-box").textContent = state.categories[cat] ? "✓" : "";
+    }
+  });
+}
+
+let ytmSearchSeq = 0;
+function runYtmSearch() {
+  const q = document.getElementById("ytm-search-input").value.trim();
+  const statusEl = document.getElementById("ytm-search-status");
+  if (!q) {
+    statusEl.textContent = "Escribe un tema, playlist o artista para buscar.";
+    closeYtmModal();
+    return;
+  }
+  state.selectedYtmQuery = q;
+  renderQuickSearches();
+
+  if (!hasBridge()) {
+    statusEl.textContent = "Búsqueda en vivo disponible solo en la app Android.";
+    return;
+  }
+
+  statusEl.innerHTML = `🔍 Buscando <b>"${escapeHtml(q)}"</b> en YouTube Music...`;
+  const cbId = "ytms_" + (++ytmSearchSeq);
+  AndroidBridge.searchYtmCatalog(q, cbId);
+}
+
+window.onYtmCatalogSearch = function(cbId, jsonStr) {
+  const statusEl = document.getElementById("ytm-search-status");
+  const drop = document.getElementById("ytm-dropdown");
+  try {
+    const items = JSON.parse(jsonStr || "[]");
+    state.ytmSearchResults = items;
+    if (!items.length) {
+      statusEl.innerHTML = `<span style="color:var(--red);">❌ Sin resultados en YouTube Music para "${escapeHtml(state.selectedYtmQuery)}".</span>`;
+      closeYtmModal();
+      return;
+    }
+    statusEl.textContent = `${items.length} resultados encontrados para "${state.selectedYtmQuery}"`;
+    const qTag = escapeHtml(state.selectedYtmQuery);
+    drop.innerHTML = items.map((it, idx) => {
+      const isArtist = it.type === "artist";
+      const thumbHtml = it.thumb
+        ? `<img class="ytm-drop-thumb" src="${escapeHtml(it.thumb)}" alt="" />`
+        : `<div class="ytm-drop-thumb">${isArtist ? '🎤' : '📋'}</div>`;
+      return `
+        <div class="ytm-drop-item" onclick="selectYtmResult(${idx})">
+          ${thumbHtml}
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+              ${escapeHtml(it.title)}
+            </div>
+            <div style="margin-top:2px;display:flex;align-items:center;flex-wrap:wrap;gap:3px;">
+              <span class="ytm-tag ${isArtist ? 'artist' : 'playlist'}">${isArtist ? '🎤 Artista' : '📋 Playlist'}</span>
+              <span class="ytm-tag query">#${qTag}</span>
+            </div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+              ${escapeHtml(it.subtitle || '')}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+    openYtmModal(`Resultados en YT Music: "${state.selectedYtmQuery}"`);
+  } catch (e) {
+    statusEl.textContent = "Error al leer resultados de YouTube Music.";
+  }
+};
+
+let ytmLoadSeq = 0;
+let pendingSelectedItem = null;
+function selectYtmResult(idx) {
+  const item = state.ytmSearchResults[idx];
+  if (!item) return;
+  pendingSelectedItem = item;
+  closeYtmModal();
+  document.getElementById("ytm-search-status").innerHTML =
+    `⏳ Cargando canciones de <b>${escapeHtml(item.title)}</b>...`;
+  document.getElementById("selected-source-title").textContent =
+    (item.type === "artist" ? "🎤 " : "📋 ") + item.title;
+  document.getElementById("selected-source-sub").textContent = "Obteniendo canciones y años...";
+
+  // If Artist/Band selected, auto-disable Artist & Group/Solo categories!
+  if (item.type === "artist") {
+    state.categories.title = true;
+    state.categories.year = true;
+    state.categories.artist = false;
+    state.categories.type = false;
+    syncCategoryChecksUI();
+  } else {
+    state.categories.title = true;
+    state.categories.artist = true;
+    state.categories.year = true;
+    state.categories.type = true;
+    syncCategoryChecksUI();
+  }
+
+  const cbId = "ytml_" + (++ytmLoadSeq);
+  if (item.type === "playlist") {
+    AndroidBridge.loadYtmPlaylistTracks(item.browseId, cbId);
+  } else {
+    AndroidBridge.searchArtistSongs(item.title, cbId);
+  }
+}
+
+window.onYtmTracksLoaded = function(cbId, jsonStr) {
+  applyLoadedYtmTracks(jsonStr, false);
+};
+
+window.onArtistSearchResult = function(cbId, jsonStr) {
+  applyLoadedYtmTracks(jsonStr, true);
+};
+
+function applyLoadedYtmTracks(jsonStr, mergeLocal) {
+  const statusEl = document.getElementById("ytm-search-status");
+  try {
+    const remote = JSON.parse(jsonStr || "[]");
+    let merged = [...remote];
+    if (mergeLocal && pendingSelectedItem) {
+      const needle = pendingSelectedItem.title.toLowerCase();
+      const localMatches = window.SONG_CATALOG.filter(
+        s => s.artist.toLowerCase().includes(needle)
+      );
+      const seen = new Set();
+      merged = [];
+      [...localMatches, ...remote].forEach(s => {
+        const k = s.title.toLowerCase().trim();
+        if (!seen.has(k)) { seen.add(k); merged.push(s); }
+      });
+    }
+    if (merged.length > 0) {
+      state.selectionMode = "ytm";
+      state.customArtistSongs = merged;
+      const isArtist = pendingSelectedItem && pendingSelectedItem.type === "artist";
+      const icon = isArtist ? "🎤 Artista" : "📋 Playlist";
+      const name = pendingSelectedItem ? pendingSelectedItem.title : state.selectedYtmQuery;
+      document.getElementById("selected-source-title").textContent = `${icon}: ${name}`;
+      document.getElementById("selected-source-sub").textContent = isArtist
+        ? `✅ ${merged.length} canciones • Solo Título y Año activos`
+        : `✅ ${merged.length} canciones listas de YouTube Music`;
+      statusEl.innerHTML = `<span style="color:var(--green);font-weight:700;">✅ ¡Listo! ${merged.length} canciones cargadas.</span>`;
+    } else {
+      statusEl.innerHTML = `<span style="color:var(--red);">❌ Sin canciones reproducibles. Prueba otra opción.</span>`;
+      openYtmModal(`Resultados en YT Music: "${state.selectedYtmQuery}"`);
+    }
+  } catch (e) {
+    statusEl.textContent = "Error al cargar las canciones.";
+  }
+}
+
+function resetToDefaultMix() {
+  state.selectionMode = "mix";
+  state.customArtistSongs = [];
+  closeYtmModal();
+  state.categories = { title: true, artist: true, year: true, type: true };
+  syncCategoryChecksUI();
+  document.getElementById("selected-source-title").textContent = "🎲 Mix Total (Catálogo integrado)";
+  document.getElementById("selected-source-sub").textContent =
+    window.SONG_CATALOG.length + " canciones listas";
+  document.getElementById("ytm-search-status").textContent =
+    "Busca cualquier playlist o artista en YouTube Music";
+}
+
+function selectDuration(sec) {
+  state.durationSec = sec;
+  document.querySelectorAll("#duration-pills .pill-opt").forEach(el => {
+    el.classList.toggle("selected", Number(el.dataset.val) === sec);
+  });
+}
+
+function selectRounds(r) {
+  state.roundsPerPlayer = r;
+  document.querySelectorAll("#rounds-pills .pill-opt").forEach(el => {
+    el.classList.toggle("selected", Number(el.dataset.val) === r);
+  });
+}
+
+function toggleCategory(cat) {
+  const activeCount = Object.values(state.categories).filter(Boolean).length;
+  if (state.categories[cat] && activeCount <= 1) return; // Keep at least 1
+  state.categories[cat] = !state.categories[cat];
+  const el = document.querySelector(`#cat-checks .cat-check[data-cat="${cat}"]`);
+  if (el) {
+    el.classList.toggle("selected", state.categories[cat]);
+    el.querySelector(".cat-box").textContent = state.categories[cat] ? "✓" : "";
+  }
+}
+
+// ==================== GAME FLOW ====================
+function showScreen(id) {
+  state.screen = id;
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById("screen-" + id).classList.add("active");
+  window.scrollTo(0, 0);
+  if (state.tvMode) {
+    setTimeout(() => tvFocusFirst(), 120);
+  }
+}
+
+function songKey(s) {
+  return ((s.artist || "") + "::" + (s.title || "")).toLowerCase();
+}
+
+function buildFreshShuffledPool(rawPool) {
+  // Prioritize songs NOT played yet in this session for maximum variety!
+  const fresh = shuffle(rawPool.filter(s => !state.usedSongKeys.has(songKey(s))));
+  const old = shuffle(rawPool.filter(s => state.usedSongKeys.has(songKey(s))));
+  if (fresh.length === 0) {
+    state.usedSongKeys.clear();
+    return shuffle([...rawPool]);
+  }
+  return [...fresh, ...old];
+}
+
+function startGame() {
+  stopBlitzTimer();
+  // Normalize player names
+  state.players.forEach((p, i) => {
+    p.name = (p.name || "").trim() || ("Jugador " + (i + 1));
+    p.score = 0;
+    p.hits = 0;
+    p.blitzScore = 0;
+  });
+
+  let pool = [];
+  if (state.selectionMode === "ytm" && state.customArtistSongs.length) {
+    pool = [...state.customArtistSongs];
+  } else {
+    pool = [...window.SONG_CATALOG];
+  }
+
+  state.activePool = [...pool];
+  state.inBlitz = false;
+  state.isTiebreaker = false;
+
+  if (state.gameMode === "blitz") {
+    startBlitzSession(state.players, false);
+    return;
+  }
+
+  const ordered = buildFreshShuffledPool(pool);
+  state.totalTurns = state.players.length * state.roundsPerPlayer;
+  state.deck = [];
+  for (let i = 0; i < state.totalTurns; i++) {
+    const s = ordered[i % ordered.length];
+    state.deck.push(s);
+    state.usedSongKeys.add(songKey(s));
+  }
+  state.turnIndex = 0;
+  prepareReadyScreen();
+}
+
+function currentPlayer() {
+  return state.players[state.turnIndex % state.players.length];
+}
+
+function currentRoundNumber() {
+  return Math.floor(state.turnIndex / state.players.length) + 1;
+}
+
+function prepareReadyScreen() {
+  stopBlitzTimer();
+  if (hasBridge()) AndroidBridge.stopSong();
+
+  const p = state.inBlitz ? state.blitzPlayers[state.blitzPlayerIdx] : currentPlayer();
+  const av = document.getElementById("ready-avatar");
+  av.style.background = p.color;
+  av.textContent = p.name[0].toUpperCase();
+  document.getElementById("ready-name").textContent = p.name;
+  document.getElementById("ready-name").style.color = p.color;
+
+  if (state.inBlitz) {
+    document.getElementById("ready-round-pill").textContent =
+      `⚡ Ronda Relámpago  •  Jugador ${state.blitzPlayerIdx + 1}/${state.blitzPlayers.length}`;
+    document.getElementById("ready-sub").innerHTML =
+      `Pasa el móvil a este jugador.<br/>Tendrá <b>30 segundos</b> para responder tantas canciones como pueda (1 categoría al azar).`;
+    document.getElementById("ready-start-btn").textContent = "⚡ ¡LISTO! Empezar 30 segundos";
+
+    // Pre-buffer the very first Blitz song in the standby WebView so it starts INSTANTLY!
+    prefetchUpcomingBlitzSongs(3);
+    const firstBlitz = peekNextBlitzSong();
+    if (hasBridge() && AndroidBridge.preloadNextSong && firstBlitz) {
+      AndroidBridge.preloadNextSong(firstBlitz.artist + " " + firstBlitz.title);
+    }
+
+    const sb = document.getElementById("ready-scoreboard");
+    sb.innerHTML = state.blitzPlayers.map(pl => `
+      <div class="score-chip">
+        <span class="score-dot" style="background:${pl.color}"></span>
+        <span>${escapeHtml(pl.name)}: <b>⚡${pl.blitzScore || 0}</b></span>
+      </div>
+    `).join("");
+  } else {
+    const round = currentRoundNumber();
+    const song = state.deck[state.turnIndex];
+    state.currentSong = song;
+
+    if (hasBridge() && song) {
+      AndroidBridge.prefetchSong(song.artist + " " + song.title);
+      if (AndroidBridge.preloadNextSong) {
+        AndroidBridge.preloadNextSong(song.artist + " " + song.title);
+      }
+    }
+
+    document.getElementById("ready-round-pill").textContent =
+      `Ronda ${round} / ${state.roundsPerPlayer}  •  Canción ${state.turnIndex + 1}/${state.totalTurns}`;
+    document.getElementById("ready-sub").innerHTML =
+      `Pasa el móvil a este jugador.<br/>La canción empezará cuando pulse <b>¡LISTO!</b>`;
+    document.getElementById("ready-start-btn").textContent = "▶ ¡LISTO! Empezar canción";
+
+    const sb = document.getElementById("ready-scoreboard");
+    sb.innerHTML = state.players.map(pl => `
+      <div class="score-chip">
+        <span class="score-dot" style="background:${pl.color}"></span>
+        <span>${escapeHtml(pl.name)}: <b>${pl.score}</b></span>
+      </div>
+    `).join("");
+  }
+
+  showScreen("ready");
+}
+
+function beginTurn() {
+  if (state.inBlitz) {
+    beginBlitzTurn();
+    return;
+  }
+  const p = currentPlayer();
+  const song = state.currentSong;
+  state.selectedAnswers = {};
+  state.turnStartedAtAudioSec = null;
+  state.turnAudioStarted = false;
+  state.turnSubmitted = false;
+  state.resultPaused = false;
+  state.lastAudioTime = 0;
+  state.lastAudioDur = 0;
+
+  // Header badge
+  const badge = document.getElementById("play-player-badge");
+  badge.style.borderColor = p.color;
+  const miniAv = document.getElementById("play-mini-av");
+  miniAv.style.background = p.color;
+  miniAv.textContent = p.name[0].toUpperCase();
+  document.getElementById("play-player-name").textContent = p.name;
+  document.getElementById("play-round-pill").textContent =
+    `Ronda ${currentRoundNumber()}/${state.roundsPerPlayer}`;
+
+  // Reset audio UI
+  document.getElementById("play-eq").classList.remove("playing");
+  document.getElementById("audio-state-title").textContent = "Conectando con YouTube Music...";
+  document.getElementById("audio-state-sub").textContent = "El reloj empieza cuando suene la canción";
+  const timerEl = document.getElementById("play-timer");
+  timerEl.classList.remove("urgent");
+  timerEl.textContent = state.durationSec > 0 ? (state.durationSec + "s") : "∞";
+  document.getElementById("play-progress").style.width = "0%";
+
+  // Build checkbox options for active categories
+  state.currentOptions = buildOptionsForSong(song);
+  renderQuizQuestions();
+  showScreen("play");
+
+  // Trigger YouTube Music playback
+  if (hasBridge()) {
+    AndroidBridge.playSong(song.artist + " " + song.title);
+  }
+}
+
+function buildOptionsForSong(song) {
+  const active = state.activePool && state.activePool.length >= 4 ? state.activePool : [];
+  const sameGenrePool = window.SONG_CATALOG.filter(s => s.genre === song.genre);
+  const combinedPool = [
+    ...shuffle(active),
+    ...shuffle(state.customArtistSongs),
+    ...shuffle(sameGenrePool),
+    ...shuffle(window.SONG_CATALOG)
+  ];
+
+  // ANTI-ELIMINATION: Pick 3 distractor songs from 3 DIFFERENT artists so every artist option
+  // has a corresponding song in the title options!
+  const chosenSongs = [song];
+  const usedArtists = new Set([song.artist.toLowerCase()]);
+  const usedTitles = new Set([song.title.toLowerCase()]);
+
+  for (const cand of combinedPool) {
+    if (chosenSongs.length >= 4) break;
+    const aKey = (cand.artist || "").toLowerCase();
+    const tKey = (cand.title || "").toLowerCase();
+    if (!aKey || !tKey) continue;
+    if (!usedArtists.has(aKey) && !usedTitles.has(tKey)) {
+      usedArtists.add(aKey);
+      usedTitles.add(tKey);
+      chosenSongs.push(cand);
+    }
+  }
+  // Fallback if single-artist mode (all songs share the same artist): fill remaining titles
+  for (const cand of combinedPool) {
+    if (chosenSongs.length >= 4) break;
+    const tKey = (cand.title || "").toLowerCase();
+    if (tKey && !usedTitles.has(tKey)) {
+      usedTitles.add(tKey);
+      chosenSongs.push(cand);
+    }
+  }
+
+  const titleList = shuffle(chosenSongs.map(s => s.title));
+  const artistSet = new Set(chosenSongs.map(s => s.artist));
+  if (artistSet.size < 4) {
+    for (const a of shuffle(window.SONG_CATALOG.map(s => s.artist))) {
+      if (artistSet.size >= 4) break;
+      artistSet.add(a);
+    }
+  }
+  const artistList = shuffle(Array.from(artistSet));
+
+  // Year distractors (realistic nearby years, capped at 2026)
+  const yearSet = new Set([song.year]);
+  const offsets = shuffle([-6, -4, -3, -2, -1, 1, 2, 3, 4, 5, 7]);
+  for (const off of offsets) {
+    if (yearSet.size >= 4) break;
+    const cand = song.year + off;
+    if (cand >= 1960 && cand <= 2026) yearSet.add(cand);
+  }
+
+  return {
+    title: titleList,
+    artist: artistList,
+    year: Array.from(yearSet).sort((a, b) => a - b),
+    type: ["Grupo / Colaboración", "Solista"]
+  };
+}
+
+function renderQuizQuestions() {
+  const container = document.getElementById("quiz-questions-container");
+  container.innerHTML = "";
+
+  const defs = [
+    { key: "title", label: "🎵 Título de la canción", opts: state.currentOptions.title, oneCol: false },
+    { key: "artist", label: "🎤 Artista", opts: state.currentOptions.artist, oneCol: false },
+    { key: "year", label: "📅 Año de publicación", opts: state.currentOptions.year.map(String), oneCol: false },
+    { key: "type", label: "👥 ¿Grupo / Collab o Solista?", opts: state.currentOptions.type, oneCol: false }
+  ];
+
+  defs.forEach(def => {
+    if (!state.categories[def.key]) return;
+    const block = document.createElement("div");
+    block.className = "q-block";
+    block.innerHTML = `
+      <div class="q-head">
+        <span>${def.label}</span>
+        <span class="q-pts">+1 pt</span>
+      </div>
+      <div class="opt-grid ${def.oneCol ? 'one-col' : ''}">
+        ${def.opts.map(opt => {
+          const isSel = state.selectedAnswers[def.key] === opt;
+          return `
+            <button class="opt-btn ${isSel ? 'selected' : ''}"
+                    onclick="selectOption('${def.key}', '${escapeJs(opt)}')">
+              <span class="chk">${isSel ? '✓' : ''}</span>
+              <span>${escapeHtml(opt)}</span>
+            </button>
+          `;
+        }).join("")}
+      </div>
+    `;
+    container.appendChild(block);
+  });
+}
+
+function selectOption(catKey, value) {
+  if (state.turnSubmitted) return;
+  if (state.selectedAnswers[catKey] === value) {
+    delete state.selectedAnswers[catKey]; // allow unchecking
+  } else {
+    state.selectedAnswers[catKey] = value;
+  }
+  renderQuizQuestions();
+}
+
+// ==================== NATIVE AUDIO CALLBACK ====================
+window.onNativePlayerState = function(playerState, currentTime, duration) {
+  state.lastAudioTime = currentTime || 0;
+  state.lastAudioDur = duration || 0;
+
+  if (state.screen === "blitz") {
+    handleBlitzNativeAudio(playerState);
+    return;
+  }
+
+  if (state.screen === "play" && !state.turnSubmitted) {
+    const eq = document.getElementById("play-eq");
+    const stTitle = document.getElementById("audio-state-title");
+    const stSub = document.getElementById("audio-state-sub");
+    const timerEl = document.getElementById("play-timer");
+    const progEl = document.getElementById("play-progress");
+
+    if (playerState === "error") {
+      eq.classList.remove("playing");
+      stTitle.textContent = "No se pudo cargar esta pista";
+      stSub.textContent = "Puedes responder o pulsar Enviar para pasar";
+      return;
+    }
+    if (playerState === "ad") {
+      eq.classList.remove("playing");
+      stTitle.textContent = "Saltando anuncio...";
+      stSub.textContent = "Conecta tu cuenta YT Music Premium en el menú para 0 anuncios";
+      return;
+    }
+    if (playerState === "loading") {
+      eq.classList.remove("playing");
+      stTitle.textContent = "Cargando de YouTube Music...";
+      stSub.textContent = "El reloj empieza cuando suene la canción";
+      return;
+    }
+    if (playerState === "playing") {
+      eq.classList.add("playing");
+      stTitle.textContent = "🎶 Canción sonando...";
+      stSub.textContent = "Marca tus casillas y pulsa Enviar";
+
+      if (!state.turnAudioStarted) {
+        state.turnAudioStarted = true;
+        state.turnStartedAtAudioSec = currentTime;
+      }
+
+      const elapsed = Math.max(0, currentTime - state.turnStartedAtAudioSec);
+      if (state.durationSec > 0) {
+        const left = Math.max(0, Math.ceil(state.durationSec - elapsed));
+        timerEl.textContent = left + "s";
+        timerEl.classList.toggle("urgent", left <= 5);
+        const pct = Math.min(100, (elapsed / state.durationSec) * 100);
+        progEl.style.width = pct + "%";
+        if (elapsed >= state.durationSec) {
+          // Time's up! Submit answers WITHOUT stopping the song!
+          submitAnswers(true);
+        }
+      } else {
+        timerEl.textContent = formatTime(currentTime);
+        if (duration > 0) {
+          progEl.style.width = Math.min(100, (currentTime / duration) * 100) + "%";
+        }
+      }
+    } else if (playerState === "ended") {
+      eq.classList.remove("playing");
+      submitAnswers(true);
+    }
+  } else if (state.screen === "result") {
+    const kpBtn = document.getElementById("kp-toggle-btn");
+    const kpProg = document.getElementById("kp-progress");
+    const kpLabel = document.getElementById("kp-time-label");
+    if (duration > 0) {
+      kpProg.style.width = Math.min(100, (currentTime / duration) * 100) + "%";
+      kpLabel.textContent = `${formatTime(currentTime)} / ${formatTime(duration)} — disfrútala entera`;
+    }
+    if (playerState === "ended") {
+      kpBtn.textContent = "✓ Finalizada";
+      kpLabel.textContent = "La canción ha terminado";
+    } else if (playerState === "paused") {
+      kpBtn.textContent = "▶ Reanudar";
+    } else if (playerState === "playing") {
+      kpBtn.textContent = "⏸ Pausar";
+    }
+  }
+};
+
+// ==================== SUBMIT & RESULT (KEEP PLAYING!) ====================
+function submitAnswers(autoTriggered) {
+  if (state.turnSubmitted) return;
+  state.turnSubmitted = true;
+
+  const p = currentPlayer();
+  const song = state.currentSong;
+  const correctType = songIsGroup(song) ? "Grupo / Colaboración" : "Solista";
+
+  const checks = [
+    { key: "title", label: "🎵 Título", correct: song.title },
+    { key: "artist", label: "🎤 Artista", correct: song.artist },
+    { key: "year", label: "📅 Año", correct: String(song.year) },
+    { key: "type", label: "👥 Grupo / Collab", correct: correctType }
+  ];
+
+  let gained = 0;
+  let breakdownHtml = "";
+  checks.forEach(c => {
+    if (!state.categories[c.key]) return;
+    const picked = state.selectedAnswers[c.key] || "Sin responder";
+    const isOk = picked === c.correct;
+    if (isOk) gained += 1;
+    breakdownHtml += `
+      <div class="result-row ${isOk ? 'ok' : 'ko'}">
+        <div>
+          <div style="font-weight:800;">${c.label}: ${escapeHtml(c.correct)}</div>
+          <div class="r-ans">Tu respuesta: ${escapeHtml(picked)}</div>
+        </div>
+        <div style="font-weight:900;color:${isOk ? 'var(--green)' : 'var(--red)'};">
+          ${isOk ? '+1 pt' : '0 pt'}
+        </div>
+      </div>
+    `;
+  });
+
+  p.score += gained;
+  p.hits += gained;
+
+  // Populate Result screen (DO NOT stop audio!)
+  const badge = document.getElementById("res-player-badge");
+  badge.style.borderColor = p.color;
+  const av = document.getElementById("res-mini-av");
+  av.style.background = p.color;
+  av.textContent = p.name[0].toUpperCase();
+  document.getElementById("res-player-name").textContent = p.name;
+  document.getElementById("res-total-pill").textContent = `Total: ${p.score} pts`;
+
+  document.getElementById("res-song-title").textContent = song.title;
+  document.getElementById("res-song-artist").textContent = song.artist;
+  document.getElementById("res-song-year").textContent = "📅 " + song.year;
+  document.getElementById("res-song-type").textContent = songIsGroup(song) ? "👥 Grupo / Colaboración" : "🎤 Solista";
+  document.getElementById("res-points-earned").textContent =
+    gained === 1 ? "+1 punto" : `+${gained} puntos`;
+  document.getElementById("res-points-earned").style.color =
+    gained > 0 ? "var(--green)" : "var(--muted)";
+
+  document.getElementById("res-breakdown").innerHTML = breakdownHtml;
+
+  const isLast = (state.turnIndex + 1) >= state.totalTurns;
+  const nextLabel = isLast ? "🏆 Ver ganador final" : "Siguiente jugador →";
+  document.getElementById("next-turn-btn").textContent = nextLabel;
+  const tvNext = document.getElementById("next-turn-btn-tv");
+  if (tvNext) tvNext.textContent = nextLabel;
+
+  showScreen("result");
+}
+
+function toggleResultPlayback() {
+  if (!hasBridge()) return;
+  if (state.resultPaused) {
+    state.resultPaused = false;
+    AndroidBridge.resumeSong();
+    document.getElementById("kp-toggle-btn").textContent = "⏸ Pausar";
+  } else {
+    state.resultPaused = true;
+    AndroidBridge.pauseSong();
+    document.getElementById("kp-toggle-btn").textContent = "▶ Reanudar";
+  }
+}
+
+function goNextTurn() {
+  if (hasBridge()) AndroidBridge.stopSong();
+  state.turnIndex++;
+  if (state.turnIndex >= state.totalTurns) {
+    checkClassicEndOrTiebreaker();
+  } else {
+    prepareReadyScreen();
+  }
+}
+
+function checkClassicEndOrTiebreaker() {
+  const sorted = [...state.players].sort((a, b) => b.score - a.score);
+  const topScore = sorted[0].score;
+  const tied = sorted.filter(p => p.score === topScore);
+  if (tied.length >= 2) {
+    // Activate automatic tiebreaker Blitz Round!
+    state.blitzPlayers = tied;
+    state.isTiebreaker = true;
+    document.getElementById("tie-players-chips").innerHTML = tied.map(pl => `
+      <div class="score-chip" style="border-color:${pl.color}">
+        <span class="score-dot" style="background:${pl.color}"></span>
+        <span>${escapeHtml(pl.name)} (${pl.score} pts)</span>
+      </div>
+    `).join("");
+    showScreen("tiebreaker");
+  } else {
+    showPodium();
+  }
+}
+
+function startTiebreakerTurns() {
+  startBlitzSession(state.blitzPlayers, true);
+}
+
+// ==================== BLITZ / RONDA RELÁMPAGO ====================
+function startBlitzSession(playersList, isTiebreaker) {
+  stopBlitzTimer();
+  state.inBlitz = true;
+  state.isTiebreaker = isTiebreaker;
+  state.blitzPlayers = playersList;
+  state.blitzPlayers.forEach(p => { p.blitzScore = 0; });
+  state.blitzPlayerIdx = 0;
+  state.blitzDeck = buildFreshShuffledPool(state.activePool);
+  state.blitzDeckPos = 0;
+  prepareReadyScreen();
+}
+
+function peekNextBlitzSong() {
+  if (!state.blitzDeck.length) state.blitzDeck = buildFreshShuffledPool(state.activePool);
+  if (state.blitzDeckPos >= state.blitzDeck.length) {
+    state.blitzDeck = buildFreshShuffledPool(state.activePool);
+    state.blitzDeckPos = 0;
+  }
+  return state.blitzDeck[state.blitzDeckPos];
+}
+
+function nextBlitzSong() {
+  const s = peekNextBlitzSong();
+  state.blitzDeckPos++;
+  if (s) state.usedSongKeys.add(songKey(s));
+  return s;
+}
+
+function prefetchUpcomingBlitzSongs(count) {
+  if (!hasBridge() || !state.blitzDeck.length) return;
+  for (let i = 0; i < count; i++) {
+    const idx = (state.blitzDeckPos + i) % state.blitzDeck.length;
+    const s = state.blitzDeck[idx];
+    if (s) AndroidBridge.prefetchSong(s.artist + " " + s.title);
+  }
+}
+
+function beginBlitzTurn() {
+  stopBlitzTimer();
+  const p = state.blitzPlayers[state.blitzPlayerIdx];
+  state.blitzRemainingSec = 30.0;
+  state.blitzAudioPlaying = false;
+  state.blitzLocked = false;
+  state.blitzTurnScore = 0;
+  state.blitzTurnLog = [];
+
+  const badge = document.getElementById("blitz-player-badge");
+  badge.style.borderColor = p.color;
+  const av = document.getElementById("blitz-mini-av");
+  av.style.background = p.color;
+  av.textContent = p.name[0].toUpperCase();
+  document.getElementById("blitz-player-name").textContent = p.name;
+  document.getElementById("blitz-score-pill").textContent = "⚡ 0 aciertos";
+  document.getElementById("blitz-timer").textContent = "30s";
+  document.getElementById("blitz-timer").classList.remove("urgent");
+  document.getElementById("blitz-progress").style.width = "100%";
+
+  const fb = document.getElementById("blitz-feedback");
+  fb.className = "blitz-feedback";
+  fb.textContent = "⚡ Responde rápido — saltará automáticamente a la siguiente";
+
+  showScreen("blitz");
+  loadNextBlitzQuestion();
+
+  // Tick every 200ms ONLY while audio is playing (fair 30s!)
+  state.blitzTimerHandle = setInterval(() => {
+    if (state.screen !== "blitz") return;
+    if (!state.blitzAudioPlaying || state.blitzLocked) return;
+    state.blitzRemainingSec = Math.max(0, state.blitzRemainingSec - 0.2);
+    const secs = Math.ceil(state.blitzRemainingSec);
+    const tEl = document.getElementById("blitz-timer");
+    tEl.textContent = secs + "s";
+    tEl.classList.toggle("urgent", secs <= 5);
+    document.getElementById("blitz-progress").style.width =
+      ((state.blitzRemainingSec / 30.0) * 100) + "%";
+    if (state.blitzRemainingSec <= 0) {
+      finishBlitzTurn();
+    }
+  }, 200);
+}
+
+function loadNextBlitzQuestion() {
+  const song = nextBlitzSong();
+  state.currentSong = song;
+  state.blitzAudioPlaying = false;
+  state.blitzLocked = false;
+
+  prefetchUpcomingBlitzSongs(3);
+
+  const activeCats = Object.keys(state.categories).filter(k => state.categories[k]);
+  const chosenCat = activeCats[Math.floor(Math.random() * activeCats.length)] || "title";
+  state.blitzCurrentCat = chosenCat;
+  state.currentOptions = buildOptionsForSong(song);
+
+  const catMap = {
+    title: { label: "🎵 ¿Cuál es el título?", opts: state.currentOptions.title, correct: song.title },
+    artist: { label: "🎤 ¿Quién es el artista?", opts: state.currentOptions.artist, correct: song.artist },
+    year: { label: "📅 ¿En qué año salió?", opts: state.currentOptions.year.map(String), correct: String(song.year) },
+    type: { label: "👥 ¿Grupo / Collab o Solista?", opts: state.currentOptions.type, correct: songIsGroup(song) ? "Grupo / Colaboración" : "Solista" }
+  };
+  const cfg = catMap[chosenCat];
+  state.blitzCurrentCorrect = cfg.correct;
+
+  document.getElementById("blitz-eq").classList.remove("playing");
+  document.getElementById("blitz-audio-title").textContent = "Cargando siguiente canción...";
+  document.getElementById("blitz-audio-sub").textContent = "Reloj en pausa hasta que suene";
+
+  const container = document.getElementById("blitz-question-container");
+  container.innerHTML = `
+    <div class="q-block" style="border-color:rgba(245,158,11,0.35);">
+      <div class="q-head">
+        <span>${cfg.label}</span>
+        <span class="q-pts" style="background:rgba(245,158,11,0.18);color:#FCD34D;">⚡ +1</span>
+      </div>
+      <div class="opt-grid">
+        ${cfg.opts.map((opt, idx) => `
+          <button class="opt-btn" id="bopt-${idx}" onclick="answerBlitz(${idx}, '${escapeJs(opt)}')">
+            <span class="chk">⚡</span>
+            <span>${escapeHtml(opt)}</span>
+          </button>
+        `).join("")}
+      </div>
+    </div>
+  `;
+
+  if (hasBridge()) {
+    AndroidBridge.playSong(song.artist + " " + song.title);
+    // Double-buffer the NEXT Blitz song in background while this one plays!
+    const upcoming = peekNextBlitzSong();
+    if (upcoming && AndroidBridge.preloadNextSong) {
+      AndroidBridge.preloadNextSong(upcoming.artist + " " + upcoming.title);
+    }
+  } else {
+    state.blitzAudioPlaying = true;
+  }
+}
+
+function handleBlitzNativeAudio(playerState) {
+  const eq = document.getElementById("blitz-eq");
+  const titleEl = document.getElementById("blitz-audio-title");
+  const subEl = document.getElementById("blitz-audio-sub");
+  if (playerState === "playing") {
+    state.blitzAudioPlaying = true;
+    eq.classList.add("playing");
+    titleEl.textContent = "🎶 ¡Sonando! ¡Responde rápido!";
+    subEl.textContent = "Al tocar una opción salta automáticamente";
+  } else if (playerState === "error") {
+    // Auto-skip unplayable song without losing time
+    state.blitzAudioPlaying = false;
+    eq.classList.remove("playing");
+    if (!state.blitzLocked) {
+      loadNextBlitzQuestion();
+    }
+  } else {
+    state.blitzAudioPlaying = false;
+    eq.classList.remove("playing");
+    titleEl.textContent = playerState === "ad" ? "Saltando anuncio..." : "Cargando canción...";
+    subEl.textContent = "Reloj en pausa hasta que suene";
+  }
+}
+
+function answerBlitz(btnIdx, picked) {
+  if (state.blitzLocked || state.screen !== "blitz") return;
+  state.blitzLocked = true;
+  state.blitzAudioPlaying = false;
+
+  const isOk = picked === state.blitzCurrentCorrect;
+  const btn = document.getElementById("bopt-" + btnIdx);
+  if (btn) btn.classList.add(isOk ? "flash-ok" : "flash-ko");
+
+  const fb = document.getElementById("blitz-feedback");
+  if (isOk) {
+    state.blitzTurnScore++;
+    fb.className = "blitz-feedback ok";
+    fb.textContent = `✅ ¡Correcto! (${state.currentSong.title} - ${state.currentSong.artist})`;
+  } else {
+    fb.className = "blitz-feedback ko";
+    fb.textContent = `❌ Era: ${state.blitzCurrentCorrect} (${state.currentSong.title})`;
+  }
+  document.getElementById("blitz-score-pill").textContent =
+    `⚡ ${state.blitzTurnScore} ${state.blitzTurnScore === 1 ? 'acierto' : 'aciertos'}`;
+
+  state.blitzTurnLog.push({
+    song: state.currentSong.title + " — " + state.currentSong.artist,
+    picked,
+    correct: state.blitzCurrentCorrect,
+    ok: isOk
+  });
+
+  setTimeout(() => {
+    if (state.screen === "blitz" && state.blitzRemainingSec > 0) {
+      loadNextBlitzQuestion();
+    }
+  }, 420);
+}
+
+function stopBlitzTimer() {
+  if (state.blitzTimerHandle) {
+    clearInterval(state.blitzTimerHandle);
+    state.blitzTimerHandle = null;
+  }
+  state.blitzAudioPlaying = false;
+}
+
+function finishBlitzTurn() {
+  stopBlitzTimer();
+  if (hasBridge()) AndroidBridge.stopSong();
+
+  const p = state.blitzPlayers[state.blitzPlayerIdx];
+  p.blitzScore = state.blitzTurnScore;
+  if (!state.isTiebreaker) {
+    p.score = state.blitzTurnScore;
+    p.hits = state.blitzTurnScore;
+  }
+
+  const av = document.getElementById("bsum-avatar");
+  av.style.background = p.color;
+  av.textContent = p.name[0].toUpperCase();
+  document.getElementById("bsum-name").textContent = p.name;
+  document.getElementById("bsum-name").style.color = p.color;
+  document.getElementById("bsum-score").textContent =
+    `⚡ ${state.blitzTurnScore} ${state.blitzTurnScore === 1 ? 'acierto' : 'aciertos'}`;
+  document.getElementById("bsum-sub").textContent =
+    `${state.blitzTurnLog.length} canciones respondidas en 30 segundos`;
+
+  document.getElementById("bsum-log").innerHTML = state.blitzTurnLog.map(item => `
+    <div class="blitz-log-row ${item.ok ? 'ok' : 'ko'}">
+      <div style="flex:1;">
+        <div style="font-weight:800;">${escapeHtml(item.song)}</div>
+        <div style="color:var(--muted);">Respuesta: ${escapeHtml(item.picked)}${item.ok ? '' : ' • Correcta: ' + escapeHtml(item.correct)}</div>
+      </div>
+      <div style="font-weight:900;color:${item.ok ? 'var(--green)' : 'var(--red)'};">${item.ok ? '✅' : '❌'}</div>
+    </div>
+  `).join("");
+
+  const isLast = (state.blitzPlayerIdx + 1) >= state.blitzPlayers.length;
+  const nextLbl = isLast ? "🏆 Ver ganador final" : "Siguiente jugador →";
+  document.getElementById("bsum-next-btn").textContent = nextLbl;
+  const tvNext = document.getElementById("bsum-next-btn-tv");
+  if (tvNext) tvNext.textContent = nextLbl;
+
+  showScreen("blitz-summary");
+}
+
+function goNextBlitzTurn() {
+  state.blitzPlayerIdx++;
+  if (state.blitzPlayerIdx >= state.blitzPlayers.length) {
+    showPodium();
+  } else {
+    prepareReadyScreen();
+  }
+}
+
+function triggerBlitzTiebreaker() {
+  const sorted = getSortedPlayersForPodium();
+  const top = sorted[0];
+  const tied = sorted.filter(p =>
+    p.score === top.score && (p.blitzScore || 0) === (top.blitzScore || 0)
+  );
+  if (tied.length >= 2) {
+    startBlitzSession(tied, true);
+  }
+}
+
+function getSortedPlayersForPodium() {
+  return [...state.players].sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    return (b.blitzScore || 0) - (a.blitzScore || 0);
+  });
+}
+
+function showPodium() {
+  stopBlitzTimer();
+  if (hasBridge()) AndroidBridge.stopSong();
+
+  const sorted = getSortedPlayersForPodium();
+  const top = sorted[0];
+  const winners = sorted.filter(p =>
+    p.score === top.score && (p.blitzScore || 0) === (top.blitzScore || 0)
+  );
+
+  const wName = document.getElementById("podium-winner-name");
+  const tieBtn = document.getElementById("podium-tie-btn");
+  if (winners.length > 1) {
+    wName.textContent = "¡Empate! " + winners.map(w => w.name).join(" & ");
+    wName.style.color = "#fff";
+    tieBtn.style.display = "block";
+  } else {
+    wName.textContent = winners[0].name;
+    wName.style.color = winners[0].color;
+    tieBtn.style.display = "none";
+  }
+
+  const ptsLabel = state.gameMode === "blitz"
+    ? `⚡ ${top.score} ${top.score === 1 ? 'acierto' : 'aciertos'} en 30s`
+    : (state.isTiebreaker
+        ? `${top.score} pts (⚡ ${top.blitzScore} en desempate)`
+        : `${top.score} ${top.score === 1 ? 'punto' : 'puntos'}`);
+  document.getElementById("podium-winner-pts").textContent = ptsLabel;
+
+  const medals = ["🥇", "🥈", "🥉"];
+  document.getElementById("podium-list").innerHTML = sorted.map((p, i) => `
+    <div class="rank-row">
+      <div class="rank-num">${medals[i] || (i + 1)}</div>
+      <div class="player-avatar" style="background:${p.color}">${p.name[0].toUpperCase()}</div>
+      <div style="flex:1;">
+        <div style="font-weight:800;font-size:16px;">${escapeHtml(p.name)}</div>
+        <div style="font-size:12px;color:var(--muted);">
+          ${state.isTiebreaker && state.blitzPlayers.includes(p)
+            ? `⚡ Desempate: ${p.blitzScore} aciertos`
+            : `${p.hits} aciertos totales`}
+        </div>
+      </div>
+      <div class="rank-pts">${p.score} pts</div>
+    </div>
+  `).join("");
+
+  showScreen("podium");
+}
+
+function restartSameSetup() {
+  startGame();
+}
+
+function backToMenu() {
+  stopBlitzTimer();
+  if (hasBridge()) AndroidBridge.stopSong();
+  showScreen("menu");
+}
+
+function confirmQuit() {
+  if (confirm("¿Salir de la partida actual y volver al menú?")) {
+    backToMenu();
+  }
+}
+
+window.onAndroidBack = function() {
+  const modal = document.getElementById("ytm-modal");
+  if (modal && modal.classList.contains("open")) {
+    closeYtmModal();
+    return true;
+  }
+  if (state.screen === "menu") return false;
+  if (state.screen === "podium") {
+    backToMenu();
+    return true;
+  }
+  confirmQuit();
+  return true;
+};
+
+// ==================== HELPERS ====================
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function formatTime(sec) {
+  const s = Math.max(0, Math.floor(sec || 0));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return m + ":" + (r < 10 ? "0" : "") + r;
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function escapeJs(str) {
+  return String(str).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+}
+
+function openCurrentInYtm() {
+  if (!state.currentSong) return;
+  const q = encodeURIComponent(state.currentSong.artist + " " + state.currentSong.title);
+  window.open("https://music.youtube.com/search?q=" + q, "_blank");
+}
+
+// ==================== WEB AUDIO BRIDGE (FOR GITHUB PAGES / PC / ANY BROWSER) ====================
+(function setupWebBridge() {
+  if (typeof window.AndroidBridge !== "undefined") return;
+
+  const previewCache = new Map();
+  let activeAudio = null;
+  let preloadedAudio = null;
+  let preloadedKey = null;
+  let stateTimer = null;
+  let playToken = 0;
+
+  async function resolvePreviewUrl(query) {
+    const key = query.trim().toLowerCase();
+    if (previewCache.has(key)) return previewCache.get(key);
+    try {
+      const url = "https://itunes.apple.com/search?term=" + encodeURIComponent(query) + "&entity=song&limit=5&country=ES";
+      const res = await fetch(url);
+      if (res.ok) {
+        const data = await res.json();
+        const hit = (data.results || []).find(r => r.previewUrl);
+        if (hit && hit.previewUrl) {
+          previewCache.set(key, hit.previewUrl);
+          return hit.previewUrl;
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function stopTimer() {
+    if (stateTimer) { clearInterval(stateTimer); stateTimer = null; }
+  }
+
+  function attachMonitor(audio, token) {
+    stopTimer();
+    stateTimer = setInterval(() => {
+      if (token !== playToken) { stopTimer(); return; }
+      if (!audio) return;
+      const ct = isNaN(audio.currentTime) ? 0 : audio.currentTime;
+      const dur = (isNaN(audio.duration) || !isFinite(audio.duration)) ? 30 : audio.duration;
+      if (audio.ended) {
+        window.onNativePlayerState && window.onNativePlayerState("ended", ct, dur);
+        stopTimer();
+      } else if (audio.paused) {
+        window.onNativePlayerState && window.onNativePlayerState("paused", ct, dur);
+      } else if (ct > 0.05) {
+        window.onNativePlayerState && window.onNativePlayerState("playing", ct, dur);
+      } else {
+        window.onNativePlayerState && window.onNativePlayerState("loading", ct, dur);
+      }
+    }, 180);
+  }
+
+  window.AndroidBridge = {
+    checkYtmLogin: () => true,
+    openYtmLogin: () => {},
+    isTvDevice: () => false,
+    prefetchSong: (q) => { resolvePreviewUrl(q); },
+    preloadNextSong: async (q) => {
+      const key = (q || "").trim().toLowerCase();
+      if (!key || key === preloadedKey) return;
+      const url = await resolvePreviewUrl(q);
+      if (!url) return;
+      const a = new Audio(url);
+      a.preload = "auto";
+      a.load();
+      preloadedKey = key;
+      preloadedAudio = a;
+    },
+    playSong: async (q) => {
+      const token = ++playToken;
+      stopTimer();
+      if (activeAudio) {
+        try { activeAudio.pause(); activeAudio.src = ""; } catch (e) {}
+        activeAudio = null;
+      }
+      const key = (q || "").trim().toLowerCase();
+      if (key === preloadedKey && preloadedAudio) {
+        activeAudio = preloadedAudio;
+        preloadedAudio = null;
+        preloadedKey = null;
+      } else {
+        window.onNativePlayerState && window.onNativePlayerState("loading", 0, 0);
+        const url = await resolvePreviewUrl(q);
+        if (token !== playToken) return;
+        if (!url) {
+          window.onNativePlayerState && window.onNativePlayerState("error", 0, 0);
+          return;
+        }
+        activeAudio = new Audio(url);
+      }
+      activeAudio.volume = 1.0;
+      activeAudio.currentTime = 0;
+      activeAudio.play().catch(() => {});
+      attachMonitor(activeAudio, token);
+    },
+    pauseSong: () => { if (activeAudio) activeAudio.pause(); },
+    resumeSong: () => { if (activeAudio) activeAudio.play().catch(() => {}); },
+    stopSong: () => {
+      playToken++;
+      stopTimer();
+      if (activeAudio) { try { activeAudio.pause(); } catch (e) {} activeAudio = null; }
+      if (preloadedAudio) { try { preloadedAudio.pause(); } catch (e) {} preloadedAudio = null; preloadedKey = null; }
+    },
+    searchYtmCatalog: async (query, cbId) => {
+      const out = [];
+      try {
+        // 1. Theme / Playlist collection option
+        out.push({
+          type: "playlist",
+          title: "Playlist: " + query,
+          subtitle: "Canciones populares sobre \"" + query + "\"",
+          browseId: "QUERY:" + query,
+          thumb: ""
+        });
+        // 2. Matching Artists from iTunes
+        const res = await fetch("https://itunes.apple.com/search?term=" + encodeURIComponent(query) + "&entity=musicArtist&limit=5&country=ES");
+        if (res.ok) {
+          const data = await res.json();
+          const seen = new Set();
+          for (const a of (data.results || [])) {
+            const name = (a.artistName || "").trim();
+            if (!name || seen.has(name.toLowerCase())) continue;
+            seen.add(name.toLowerCase());
+            out.push({
+              type: "artist",
+              title: name,
+              subtitle: a.primaryGenreName ? ("Artista • " + a.primaryGenreName) : "Artista",
+              browseId: "ARTIST:" + name,
+              thumb: ""
+            });
+          }
+        }
+      } catch (e) {}
+      window.onYtmCatalogSearch && window.onYtmCatalogSearch(cbId, JSON.stringify(out));
+    },
+    loadYtmPlaylistTracks: async (browseId, cbId) => {
+      const q = browseId.startsWith("QUERY:") ? browseId.slice(6) : browseId;
+      const tracks = [];
+      try {
+        const res = await fetch("https://itunes.apple.com/search?term=" + encodeURIComponent(q) + "&entity=song&limit=75&country=ES");
+        if (res.ok) {
+          const data = await res.json();
+          const seen = new Set();
+          for (const it of (data.results || [])) {
+            if (!it.previewUrl || !it.trackName || !it.artistName) continue;
+            const clean = it.trackName.replace(/\s*\((Remaster[^)]*|Live[^)]*|Acoustic[^)]*|Radio Edit|Single Version)\)/i, "").trim() || it.trackName;
+            const k = (it.artistName + "::" + clean).toLowerCase();
+            if (seen.has(k)) continue;
+            seen.add(k);
+            const year = (it.releaseDate && it.releaseDate.length >= 4) ? parseInt(it.releaseDate.slice(0, 4), 10) : 2015;
+            previewCache.set((it.artistName + " " + clean).toLowerCase(), it.previewUrl);
+            tracks.push({ title: clean, artist: it.artistName, year: isNaN(year) ? 2015 : year, isGroup: false, genre: "web" });
+          }
+        }
+      } catch (e) {}
+      window.onYtmTracksLoaded && window.onYtmTracksLoaded(cbId, JSON.stringify(shuffle(tracks).slice(0, 45)));
+    },
+    searchArtistSongs: async (artistName, cbId) => {
+      const tracks = [];
+      try {
+        const res = await fetch("https://itunes.apple.com/search?term=" + encodeURIComponent(artistName) + "&entity=song&limit=80&country=ES");
+        if (res.ok) {
+          const data = await res.json();
+          const seen = new Set();
+          const needle = artistName.trim().toLowerCase();
+          for (const it of (data.results || [])) {
+            if (!it.previewUrl || !it.trackName || !it.artistName) continue;
+            const aLow = it.artistName.toLowerCase();
+            if (!aLow.includes(needle) && !needle.includes(aLow)) continue;
+            const clean = it.trackName.replace(/\s*\((Remaster[^)]*|Live[^)]*|Acoustic[^)]*|Radio Edit|Single Version)\)/i, "").trim() || it.trackName;
+            if (seen.has(clean.toLowerCase())) continue;
+            seen.add(clean.toLowerCase());
+            const year = (it.releaseDate && it.releaseDate.length >= 4) ? parseInt(it.releaseDate.slice(0, 4), 10) : 2015;
+            previewCache.set((it.artistName + " " + clean).toLowerCase(), it.previewUrl);
+            tracks.push({ title: clean, artist: it.artistName, year: isNaN(year) ? 2015 : year, isGroup: false, genre: "artista" });
+          }
+        }
+      } catch (e) {}
+      window.onArtistSearchResult && window.onArtistSearchResult(cbId, JSON.stringify(shuffle(tracks).slice(0, 50)));
+    }
+  };
+})();
+
+init();
+</script>
+</body>
+</html>
