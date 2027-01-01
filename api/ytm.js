@@ -237,17 +237,17 @@ export default async function handler(req, res) {
         if (seen.has(key)) continue;
         seen.add(key);
         songs.push({ title: cleanTitle, artist: cleanArtist, year: null, isGroup: isCollaboration(cleanArtist, title), videoId: vid, genre: "ytm" });
-        if (songs.length >= 100) break;
+        if (songs.length >= 150) break;
       }
-      songs = shuffle(songs).slice(0, 30);
-      await Promise.all(songs.map(s => enrichTrack(s)));
+      songs = shuffle(songs).slice(0, 60);
+      await Promise.all(songs.slice(0, 40).map(s => enrichTrack(s)));
       return res.status(200).json(songs);
     }
 
     if (action === "artist") {
       const artistName = cleanArtistName(String(name || q));
       if (!artistName) return res.status(200).json([]);
-      const resIt = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(artistName)}&entity=song&limit=100&country=ES`);
+      const resIt = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(artistName)}&entity=song&limit=150&country=ES`);
       const byTitle = new Map();
       if (resIt.ok) {
         const data = await resIt.json();
@@ -266,7 +266,7 @@ export default async function handler(req, res) {
             if (validYear !== null && (existing.year === null || validYear < existing.year)) {
               existing.year = validYear;
             }
-          } else if (byTitle.size < 50) {
+          } else if (byTitle.size < 80) {
             byTitle.set(normKey, {
               title: clean,
               artist: it.artistName,
