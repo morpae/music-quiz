@@ -286,6 +286,54 @@
     gap: 8px;
   }
   .pill-row.four { grid-template-columns: repeat(4, 1fr); }
+  .pill-row.five { grid-template-columns: repeat(5, 1fr); }
+
+  /* LEADERBOARD CARD */
+  .lb-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    background: rgba(0,0,0,0.28);
+    padding: 3px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+  }
+  .lb-tab {
+    padding: 6px 8px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .lb-tab.active {
+    background: var(--accent);
+    color: #fff;
+  }
+  .lb-tab.blitz.active {
+    background: var(--amber);
+    color: #1A1204;
+  }
+  .lb-row {
+    display: flex; align-items: center; gap: 9px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    margin-bottom: 6px;
+    font-size: 13px;
+  }
+  .lb-row:last-child { margin-bottom: 0; }
+  .lb-medal { width: 22px; text-align: center; font-weight: 900; font-size: 15px; flex-shrink: 0; }
+  .lb-av {
+    width: 26px; height: 26px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 900; color: #fff; flex-shrink: 0;
+  }
+  .lb-score { font-weight: 900; font-size: 14px; color: var(--accent2); white-space: nowrap; }
+  .lb-empty { font-size: 12px; color: var(--muted); text-align: center; padding: 12px 6px; }
   .pill-opt {
     padding: 10px 6px;
     border-radius: 11px;
@@ -1039,11 +1087,12 @@
         </div>
 
         <div class="section-title" style="margin-top:10px;"><span>🔁 Canciones por jugador</span></div>
-        <div class="pill-row four" id="rounds-pills">
+        <div class="pill-row five" id="rounds-pills">
           <div class="pill-opt selected" data-val="3" onclick="selectRounds(3)">3</div>
           <div class="pill-opt" data-val="5" onclick="selectRounds(5)">5</div>
-          <div class="pill-opt" data-val="8" onclick="selectRounds(8)">8</div>
           <div class="pill-opt" data-val="10" onclick="selectRounds(10)">10</div>
+          <div class="pill-opt" data-val="15" onclick="selectRounds(15)">15</div>
+          <div class="pill-opt" data-val="20" onclick="selectRounds(20)">20</div>
         </div>
       </div>
 
@@ -1119,6 +1168,19 @@
         <div class="tv-inline-cta" style="margin-top:auto;padding-top:10px;">
           <button id="start-game-btn-tv" class="primary-btn" onclick="startGame()">▶ ¡EMPEZAR PARTIDA!</button>
         </div>
+      </div>
+
+      <!-- LEADERBOARD CARD -->
+      <div class="card" id="leaderboard-card">
+        <div class="section-title">
+          <span>🏆 Mejores puntajes</span>
+          <button class="chip" style="padding:3px 8px;font-size:11px;" onclick="clearLeaderboard()" title="Borrar récords">🗑️</button>
+        </div>
+        <div class="lb-tabs">
+          <button id="lb-tab-classic" class="lb-tab active" onclick="setLeaderboardTab('classic')">🎵 Clásico</button>
+          <button id="lb-tab-blitz" class="lb-tab blitz" onclick="setLeaderboardTab('blitz')">⚡ Relámpago</button>
+        </div>
+        <div id="leaderboard-list"></div>
       </div>
     </div>
   </div>
@@ -1432,7 +1494,89 @@ const QUICK_SEARCH_CHIPS = [
 function init() {
   renderPlayersConfig();
   renderQuickSearches();
+  renderLeaderboard();
   updateYtmStatus();
+}
+
+// ==================== LEADERBOARD (LOCALSTORAGE) ====================
+const LB_STORAGE_KEY = "mq_leaderboard_v1";
+let currentLbTab = "classic";
+
+function loadLeaderboard() {
+  try {
+    const raw = localStorage.getItem(LB_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    if (parsed && Array.isArray(parsed.classic) && Array.isArray(parsed.blitz)) return parsed;
+  } catch (e) {}
+  return { classic: [], blitz: [] };
+}
+
+function saveLeaderboard(lb) {
+  try { localStorage.setItem(LB_STORAGE_KEY, JSON.stringify(lb)); } catch (e) {}
+}
+
+function recordScoresToLeaderboard(mode, playersList) {
+  const lb = loadLeaderboard();
+  const bucket = mode === "blitz" ? lb.blitz : lb.classic;
+  const sourceTitle = (document.getElementById("selected-source-title") || {}).textContent || "Mix Total";
+  const cleanSource = sourceTitle.replace(/^[🎲🎤📋]\s*/, "").slice(0, 26);
+  const now = new Date();
+  const dateStr = now.toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit" });
+
+  playersList.forEach(p => {
+    if (!p || !p.score || p.score <= 0) return;
+    bucket.push({
+      name: p.name,
+      color: p.color,
+      score: p.score,
+      source: cleanSource,
+      date: dateStr
+    });
+  });
+
+  bucket.sort((a, b) => b.score - a.score);
+  if (mode === "blitz") lb.blitz = bucket.slice(0, 10);
+  else lb.classic = bucket.slice(0, 10);
+  saveLeaderboard(lb);
+  renderLeaderboard();
+}
+
+function setLeaderboardTab(tab) {
+  currentLbTab = tab;
+  const cBtn = document.getElementById("lb-tab-classic");
+  const bBtn = document.getElementById("lb-tab-blitz");
+  if (cBtn) cBtn.classList.toggle("active", tab === "classic");
+  if (bBtn) bBtn.classList.toggle("active", tab === "blitz");
+  renderLeaderboard();
+}
+
+function renderLeaderboard() {
+  const container = document.getElementById("leaderboard-list");
+  if (!container) return;
+  const lb = loadLeaderboard();
+  const list = (currentLbTab === "blitz" ? lb.blitz : lb.classic).slice(0, 5);
+  if (!list.length) {
+    container.innerHTML = `<div class="lb-empty">Aún no hay récords en ${currentLbTab === "blitz" ? "Modo Relámpago" : "Modo Clásico"}. ¡Juega una partida!</div>`;
+    return;
+  }
+  const medals = ["🥇", "🥈", "🥉"];
+  container.innerHTML = list.map((entry, idx) => `
+    <div class="lb-row">
+      <div class="lb-medal">${medals[idx] || (idx + 1)}</div>
+      <div class="lb-av" style="background:${entry.color || '#FF2E63'}">${escapeHtml((entry.name || "?")[0].toUpperCase())}</div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(entry.name)}</div>
+        <div style="font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(entry.source || '')} • ${escapeHtml(entry.date || '')}</div>
+      </div>
+      <div class="lb-score">${currentLbTab === "blitz" ? ("⚡ " + entry.score) : (entry.score + " pts")}</div>
+    </div>
+  `).join("");
+}
+
+function clearLeaderboard() {
+  if (!confirm("¿Borrar todos los mejores puntajes guardados?")) return;
+  saveLeaderboard({ classic: [], blitz: [] });
+  renderLeaderboard();
 }
 
 // ==================== FIRE TV REMOTE (D-PAD) SPATIAL NAVIGATION ====================
@@ -2722,6 +2866,9 @@ function getSortedPlayersForPodium() {
 function showPodium() {
   stopBlitzTimer();
   if (hasBridge()) AndroidBridge.stopSong();
+
+  // Save best scores to persistent Leaderboard!
+  recordScoresToLeaderboard(state.gameMode === "blitz" ? "blitz" : "classic", state.players);
 
   const sorted = getSortedPlayersForPodium();
   const top = sorted[0];
